@@ -8,8 +8,8 @@
   if (!el) return;
 
   // 显示内容，用 \n 换行
-  var text = "Agent决策辅助\n避免经验主义";
-  var speed = 38;       // 每字间隔 ms
+  var text = "元小芳\n基于多智能体协同的决策辅助平台";
+  var speed = 55;       // 每字间隔 ms
   var startDelay = 600; // 首字延迟 ms
 
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {

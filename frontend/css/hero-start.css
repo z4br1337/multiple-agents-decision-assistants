@@ -225,20 +225,20 @@
   margin-bottom: 32px;
 }
 #typewriter-output {
-  font-size: 56px;
-  font-weight: 400;
-  letter-spacing: -0.02em;
+  /* 圆润字体栈：优先圆体/马天文黑，回退到常见黑体 */
+  font-family: "Yuanti SC", "YouYuan", "幼圆", "YouYuan", "Hiragino Maru Gothic ProN", "华文圆体", "PingFang SC", "MiSans", "HarmonyOS Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  font-size: clamp(38px, 5vw, 60px);
+  font-weight: 700;
+  letter-spacing: 0.01em;
   color: var(--hs-ink);
-  line-height: 1.08;
+  line-height: 1.16;
   margin-bottom: 32px;
   user-select: none;
   white-space: pre-wrap;
+  text-wrap: balance;
 }
 @media (min-width: 768px) {
-  #typewriter-output { font-size: 72px; }
-}
-@media (min-width: 1024px) {
-  #typewriter-output { font-size: 76px; }
+  #typewriter-output { font-size: clamp(44px, 4.4vw, 68px); }
 }
 
 /* 打字光标 */
@@ -417,3 +417,74 @@
 /* 药丸标题与副标题 */
 #hero-landing .hs-pills h2 { color: var(--hs-ink) !important; }
 #hero-landing .hs-pills p.subtitle { color: var(--hs-ink-soft) !important; }
+
+/* =========================
+   Hero 背景 + 人物 3D 浮雕（Three.js canvas）
+   ========================= */
+
+/* 背景层：白红品牌渐变 */
+#hero-landing .hero-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background:
+    radial-gradient(1200px 800px at 78% 42%, rgba(220, 38, 38, 0.10) 0%, transparent 55%),
+    radial-gradient(900px 600px at 15% 85%, rgba(127, 29, 29, 0.06) 0%, transparent 60%),
+    linear-gradient(135deg, #ffffff 0%, #fff5f5 55%, #ffffff 100%);
+  pointer-events: none;
+}
+
+/* 内容层需在背景之上 */
+#hero-landing .hs-content { z-index: 20; }
+
+/* 人物容器：缩至底部右侧，远离顶部标题，互不遮挡。
+   文字层 z-index 高于人物，始终清晰可见。 */
+#hero-landing .hero-character {
+  position: absolute;
+  z-index: 15;
+  right: clamp(-10px, 1vw, 40px);
+  bottom: -3vh;
+  width: min(500px, 40vw);
+  aspect-ratio: 1164 / 1351;
+  transform: translateY(0);
+  pointer-events: none;
+  filter: drop-shadow(0 30px 50px rgba(15, 23, 42, 0.22));
+  animation: heroCharFloat 7s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes heroCharFloat {
+  0%, 100% { transform: translateY(0) rotate(-0.8deg); }
+  50%      { transform: translateY(-12px) rotate(0deg); }
+}
+
+#hero-landing .character-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+}
+
+/* 减少动画：人物静止 */
+@media (prefers-reduced-motion: reduce) {
+  #hero-landing .hero-character { animation: none; transform: translateY(0); }
+}
+
+/* 平板/中屏：人物略缩，仍贴右 */
+@media (max-width: 1024px) {
+  #hero-landing .hero-character {
+    width: min(420px, 46vw);
+    right: -10px;
+    bottom: -2vh;
+  }
+}
+
+/* 窄屏：手机上人物缩到右下角 */
+@media (max-width: 720px) {
+  #hero-landing .hero-character {
+    width: min(340px, 72vw);
+    right: -30px;
+    bottom: -1vh;
+    opacity: 0.95;
+  }
+}
