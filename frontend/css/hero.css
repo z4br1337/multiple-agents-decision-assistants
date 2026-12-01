@@ -1,0 +1,384 @@
+/* =========================
+   Hero 模块 - Agent决策辅助平台
+   主题：黑红暗黑 / 终端工作台
+   统一直角，单强调色深猩红，无渐变，无玻璃拟态
+   元素分离：video / typewriter / pills / nav 均可独立编辑
+   ========================= */
+
+:root {
+  --hero-bg: #050505;
+  --hero-surface: #0a0a0a;
+  --hero-line: #1f1f1f;
+  --hero-ink: #e7e7e7;
+  --hero-ink-soft: #a1a1aa;
+  --hero-accent: #dc2626;
+  --hero-accent-dim: #7f1d1d;
+  --hero-accent-glow: #ef4444;
+  --hero-font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --hero-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  --hero-radius: 0;
+}
+
+/* ---------- 页面容器 ---------- */
+.hero-page {
+  position: relative;
+  background: var(--hero-bg);
+  color: var(--hero-ink);
+  font-family: var(--hero-font);
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+}
+@media (min-width: 1024px) {
+  .hero-page { display: block; min-height: 100dvh; }
+}
+
+/* ---------- 背景视频 ---------- */
+.hero-video {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  background: var(--hero-surface);
+  overflow: hidden;
+  pointer-events: none;
+}
+@media (min-width: 768px) {
+  .hero-video { aspect-ratio: 16 / 9; }
+}
+@media (min-width: 1024px) {
+  .hero-video {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    height: 100%;
+    aspect-ratio: auto;
+    background: transparent;
+  }
+}
+.hero-video video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: right;
+}
+@media (min-width: 1024px) {
+  .hero-video video { object-position: right bottom; }
+}
+
+/* ---------- 导航栏 ---------- */
+.hero-nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  padding: 12px 20px;
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  background: transparent;
+}
+@media (min-width: 768px) {
+  .hero-nav { padding-left: 32px; padding-right: 32px; padding-top: 20px; padding-bottom: 20px; }
+}
+.hero-nav .logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.hero-nav .logo .brand {
+  font-size: 21px;
+  letter-spacing: -0.02em;
+  color: #0a0a0a;
+  font-weight: 500;
+  user-select: none;
+}
+@media (min-width: 640px) {
+  .hero-nav .logo .brand { font-size: 26px; }
+}
+.hero-nav .logo .mark {
+  font-size: 25px;
+  color: #0a0a0a;
+  user-select: none;
+  letter-spacing: -0.02em;
+  font-weight: 500;
+  line-height: 1;
+  margin-bottom: 4px;
+}
+@media (min-width: 640px) {
+  .hero-nav .logo .mark { font-size: 30px; }
+}
+.hero-nav .desktop-links {
+  display: none;
+  flex-direction: row;
+  gap: 24px;
+  font-size: 23px;
+  color: #0a0a0a;
+}
+@media (min-width: 768px) {
+  .hero-nav .desktop-links { display: flex; }
+}
+.hero-nav .desktop-links a {
+  color: #0a0a0a;
+  text-decoration: none;
+  opacity: 1;
+  transition: opacity 0.2s;
+}
+.hero-nav .desktop-links a:hover { opacity: 0.6; }
+.hero-nav .divider {
+  color: #0a0a0a;
+  opacity: 0.4;
+  user-select: none;
+}
+.hero-nav .desktop-cta {
+  display: none;
+  font-size: 23px;
+  color: #0a0a0a;
+  text-decoration: underline;
+  text-underline-offset: 8px;
+  transition: opacity 0.2s;
+}
+@media (min-width: 768px) {
+  .hero-nav .desktop-cta { display: block; }
+}
+.hero-nav .desktop-cta:hover { opacity: 0.6; }
+
+/* 移动端汉堡 */
+.hero-nav .mobile-burger {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+@media (min-width: 768px) {
+  .hero-nav .mobile-burger { display: none; }
+}
+.hero-nav .mobile-burger span {
+  width: 24px;
+  height: 2px;
+  background: #0a0a0a;
+  display: block;
+  transition: all 0.3s;
+}
+.hero-nav .mobile-burger.open span:nth-child(1) {
+  transform: rotate(45deg) translateY(7px);
+}
+.hero-nav .mobile-burger.open span:nth-child(2) {
+  opacity: 0;
+}
+.hero-nav .mobile-burger.open span:nth-child(3) {
+  transform: rotate(-45deg) translateY(-7px);
+}
+
+/* 移动端全屏菜单 */
+.hero-mobile-menu {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(4px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  color: #0a0a0a;
+  font-size: 23px;
+  font-weight: 500;
+}
+.hero-mobile-menu.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+.hero-mobile-menu a {
+  color: #0a0a0a;
+  text-decoration: none;
+  display: block;
+}
+.hero-mobile-menu a.cta { text-decoration: underline; }
+
+/* ---------- 内容容器 ---------- */
+.hero-content {
+  position: relative;
+  z-index: 10;
+  width: 100%;
+  background: var(--hero-bg);
+  padding-bottom: 32px;
+}
+@media (min-width: 1024px) {
+  .hero-content { background: transparent; padding-bottom: 0; min-height: 100dvh; }
+}
+#spade-hero {
+  width: 100%;
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 48px 24px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+}
+@media (min-width: 1024px) {
+  #spade-hero { text-align: left; }
+}
+
+/* ---------- 打字机标题 ---------- */
+.hero-headline {
+  width: 100%;
+  margin-bottom: 32px;
+}
+#typewriter-output {
+  font-size: 56px;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  color: var(--hero-ink);
+  line-height: 1.08;
+  margin-bottom: 32px;
+  user-select: none;
+  white-space: pre-wrap;
+}
+@media (min-width: 768px) {
+  #typewriter-output { font-size: 72px; }
+}
+@media (min-width: 1024px) {
+  #typewriter-output { font-size: 76px; }
+}
+
+/* 打字光标 */
+.typewriter-cursor {
+  display: inline-block;
+  width: 2px;
+  height: 1.1em;
+  background: #0a0a0a;
+  vertical-align: middle;
+  margin-left: 8px;
+  animation: blink 1s step-end infinite;
+}
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+/* ---------- 副描述 ---------- */
+.hero-sub {
+  font-size: 18px;
+  color: var(--hero-ink-soft);
+  line-height: 1.625;
+  font-weight: 400;
+  margin-bottom: 56px;
+  max-width: 640px;
+  margin-left: auto;
+  margin-right: auto;
+}
+@media (min-width: 1024px) {
+  .hero-sub { margin-left: 0; margin-right: 0; }
+}
+
+.hidden { display: none !important; }
+
+/* ---------- 服务药丸 ---------- */
+.hero-pills {
+  width: 100%;
+  max-width: 640px;
+  margin-left: auto;
+  margin-right: auto;
+}
+@media (min-width: 1024px) {
+  .hero-pills { margin-left: 0; margin-right: 0; }
+}
+.hero-pills h2 {
+  font-size: 32px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--hero-ink);
+  margin-bottom: 8px;
+}
+.hero-pills p.subtitle {
+  color: var(--hero-ink-soft);
+  opacity: 0.85;
+  margin-bottom: 32px;
+  font-size: 16px;
+}
+#pills-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.pill {
+  padding: 8px 16px;
+  font-size: 14px;
+  font-family: var(--hero-font);
+  border-radius: var(--hero-radius);
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.pill.inactive {
+  background: #ffffff;
+  color: #0a0a0a;
+  border: 1px solid #f1f3f1;
+}
+.pill.inactive:hover { background: rgba(241, 243, 241, 0.55); }
+.pill.active {
+  background: var(--hero-accent);
+  color: #ffffff;
+  box-shadow: 0 0 0 1px var(--hero-accent-dim);
+}
+.pill.active .check {
+  display: inline-block;
+  margin-left: 6px;
+  animation: checkDrop 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes checkDrop {
+  0% { transform: scale(0); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* ---------- 参议反馈横幅 ---------- */
+#pills-feedback {
+  margin-top: 24px;
+}
+.feedback-empty {
+  font-size: 12px;
+  font-style: italic;
+  opacity: 0.5;
+  color: var(--hero-ink-soft);
+}
+.feedback-active {
+  background: #fafbf9;
+  border: 1px solid #f1f3f1;
+  border-radius: 16px;
+  padding: 16px 20px;
+  color: #0a0a0a;
+  font-size: 14px;
+  animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes slideUp {
+  0% { opacity: 0; transform: translateY(12px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+.cta-go {
+  margin-top: 10px;
+  padding: 6px 14px;
+  background: transparent;
+  border: 1px solid var(--hero-accent);
+  color: var(--hero-accent);
+  font-size: 12px;
+  font-family: var(--hero-font);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  border-radius: var(--hero-radius);
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.cta-go:hover { background: var(--hero-accent); color: #ffffff; }

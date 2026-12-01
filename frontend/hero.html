@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Agent决策辅助平台 · 决策辅助工作台（Hero 模块预览）</title>
+<link rel="stylesheet" href="css/hero.css" />
+<script defer src="js/hero-video.js"></script>
+<script defer src="js/hero-typewriter.js"></script>
+<script defer src="js/hero-pills.js"></script>
+</head>
+<body>
+  <div class="hero-page">
+    <!-- 背景视频（独立元素，见 js/hero-video.js） -->
+    <div class="hero-video">
+      <video id="hero-video" muted playsInline preload="auto">
+        <source src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260601_110537_3a579fa0-7bbc-4d94-9d25-0e816c7840f5.mp4" type="video/mp4" />
+      </video>
+    </div>
+
+    <!-- 导航栏（独立元素） -->
+    <header class="hero-nav">
+      <div class="logo">
+        <span class="brand">Agent决策辅助平台</span>
+        <span class="mark">&#10033;</span>
+      </div>
+      <nav class="desktop-links">
+        <a href="#">提交</a>
+        <span class="divider">,&nbsp;</span>
+        <a href="#">讨论</a>
+        <span class="divider">,&nbsp;</span>
+        <a href="#">建议</a>
+        <span class="divider">,&nbsp;</span>
+        <a href="#">裁决</a>
+      </nav>
+      <a href="#" class="desktop-cta">发起裁决</a>
+
+      <button id="mobile-burger" class="mobile-burger">
+        <span></span><span></span><span></span>
+      </button>
+    </header>
+
+    <div id="mobile-menu" class="hero-mobile-menu">
+      <a href="#">提交</a>
+      <a href="#">讨论</a>
+      <a href="#">建议</a>
+      <a href="#" class="cta">发起裁决</a>
+    </div>
+
+    <!-- 内容容器（独立元素） -->
+    <div class="hero-content">
+      <main id="spade-hero">
+
+        <!-- 打字机标题（独立元素，见 js/hero-typewriter.js） -->
+        <div class="hero-headline">
+          <h1 id="typewriter-output"></h1>
+        </div>
+
+        <!-- 副描述 -->
+        <p class="hero-sub">四个分析师将分析，决策汇总为建议，供您裁决。</p>
+
+        <!-- 服务药丸 + 反馈横幅（独立元素，见 js/hero-pills.js） -->
+        <section class="hero-pills">
+          <h2>分析角度</h2>
+          <p class="subtitle">请选择分析师分析角度</p>
+          <div id="pills-container"></div>
+          <div id="pills-feedback"></div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <script>
+    /* 移动端菜单开关（独立于 Hero 内部模块，可单独调整） */
+    const burger = document.getElementById("mobile-burger");
+    const menu = document.getElementById("mobile-menu");
+    if (burger && menu) {
+      burger.addEventListener("click", function() {
+        const open = burger.classList.toggle("open");
+        if (open) {
+          menu.classList.add("open");
+        } else {
+          menu.classList.remove("open");
+        }
+      });
+    }
+
+    /* Hero 请求进入决策（示例事件，供外部接入） */
+    window.addEventListener("hero-request-inquiry", function(e) {
+      console.log("选定分析角度：", e.detail.services);
+    });
+  </script>
+</body>
+</html>

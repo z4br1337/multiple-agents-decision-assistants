@@ -1,0 +1,419 @@
+/* =========================
+   Hero 启动页 - Agent决策辅助平台
+   白红 / 亮面终端
+   元素分离：video / typewriter / pills / nav 均可独立编辑
+   ========================= */
+
+:root {
+  --hs-bg: #ffffff;
+  --hs-surface: #f8fafc;
+  --hs-ink: #0f172a;
+  --hs-ink-soft: #64748b;
+  --hs-accent: #dc2626;
+  --hs-accent-dim: #7f1d1d;
+  --hs-font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --hs-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  --hs-radius: 0;
+}
+
+/* 页面容器 */
+.hs-page {
+  position: relative;
+  background: var(--hs-bg);
+  color: var(--hs-ink);
+  font-family: var(--hs-font);
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 背景层：纯 CSS 渲染，零视频解码、零外部网络；全尺寸绝对定位铺满作为底层 */
+.hs-video {
+  position: absolute;
+  inset: 0;
+  background: var(--hs-bg);
+  overflow: hidden;
+  contain: paint style;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* 背景网格与辐射：纯 CSS，无视频；鼠标视差由 JS 轻量驱动（transform 合成层） */
+.hs-grid {
+  position: absolute;
+  inset: -5%;
+  background-image:
+    radial-gradient(circle at 50% 50%, rgba(220, 38, 38, 0.06) 0%, transparent 55%),
+    linear-gradient(var(--hs-accent-dim) 1px, transparent 1px),
+    linear-gradient(90deg, var(--hs-accent-dim) 1px, transparent 1px);
+  background-size: 100% 100%, 40px 40px, 40px 40px;
+  opacity: 0.5;
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* 减少动画偏好：禁用光标闪烁 */
+@media (prefers-reduced-motion: reduce) {
+  .typewriter-cursor { animation: none !important; opacity: 1; }
+}
+
+/* 导航栏 */
+.hs-nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  padding: 12px 20px;
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  background: transparent;
+}
+@media (min-width: 768px) {
+  .hs-nav { padding-left: 32px; padding-right: 32px; padding-top: 20px; padding-bottom: 20px; }
+}
+.hs-nav .logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.hs-nav .logo .brand {
+  font-size: 21px;
+  letter-spacing: -0.02em;
+  color: var(--hs-ink);
+  font-weight: 500;
+  user-select: none;
+}
+@media (min-width: 640px) {
+  .hs-nav .logo .brand { font-size: 26px; }
+}
+.hs-nav .logo .mark {
+  font-size: 25px;
+  color: var(--hs-accent);
+  user-select: none;
+  letter-spacing: -0.02em;
+  font-weight: 500;
+  line-height: 1;
+  margin-bottom: 4px;
+}
+@media (min-width: 640px) {
+  .hs-nav .logo .mark { font-size: 30px; }
+}
+.hs-nav .desktop-links {
+  display: none;
+  flex-direction: row;
+  gap: 24px;
+  font-size: 23px;
+  color: var(--hs-ink);
+}
+@media (min-width: 768px) {
+  .hs-nav .desktop-links { display: flex; }
+}
+.hs-nav .desktop-links a {
+  color: var(--hs-ink);
+  text-decoration: none;
+  opacity: 1;
+  transition: opacity 0.2s;
+}
+.hs-nav .desktop-links a:hover { opacity: 0.6; }
+.hs-nav .divider {
+  color: var(--hs-ink-soft);
+  opacity: 0.5;
+  user-select: none;
+}
+.hs-nav .desktop-cta {
+  display: none;
+  font-size: 23px;
+  color: var(--hs-ink);
+  text-decoration: underline;
+  text-underline-offset: 8px;
+  transition: opacity 0.2s;
+}
+@media (min-width: 768px) {
+  .hs-nav .desktop-cta { display: block; }
+}
+.hs-nav .desktop-cta:hover { opacity: 0.6; }
+
+/* 移动端汉堡 */
+.hs-nav .mobile-burger {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+@media (min-width: 768px) {
+  .hs-nav .mobile-burger { display: none; }
+}
+.hs-nav .mobile-burger span {
+  width: 24px;
+  height: 2px;
+  background: var(--hs-ink);
+  display: block;
+  transition: all 0.3s;
+}
+.hs-nav .mobile-burger.open span:nth-child(1) {
+  transform: rotate(45deg) translateY(7px);
+}
+.hs-nav .mobile-burger.open span:nth-child(2) {
+  opacity: 0;
+}
+.hs-nav .mobile-burger.open span:nth-child(3) {
+  transform: rotate(-45deg) translateY(-7px);
+}
+
+/* 移动端全屏菜单 */
+.hs-mobile-menu {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  background: #ffffff;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  color: var(--hs-ink);
+  font-size: 23px;
+  font-weight: 500;
+}
+.hs-mobile-menu.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+.hs-mobile-menu a {
+  color: var(--hs-ink);
+  text-decoration: none;
+  display: block;
+}
+.hs-mobile-menu a.cta { text-decoration: underline; }
+
+/* 内容容器：透明背景，让 CSS 网格背景透出 */
+.hs-content {
+  position: relative;
+  z-index: 10;
+  width: 100%;
+  background: transparent;
+  padding-bottom: 32px;
+  min-height: 100dvh;
+}
+#spade-hero {
+  width: 100%;
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 48px 24px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+}
+@media (min-width: 1024px) {
+  #spade-hero { text-align: left; }
+}
+
+/* 打字机标题 */
+.hs-headline {
+  width: 100%;
+  margin-bottom: 32px;
+}
+#typewriter-output {
+  font-size: 56px;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  color: var(--hs-ink);
+  line-height: 1.08;
+  margin-bottom: 32px;
+  user-select: none;
+  white-space: pre-wrap;
+}
+@media (min-width: 768px) {
+  #typewriter-output { font-size: 72px; }
+}
+@media (min-width: 1024px) {
+  #typewriter-output { font-size: 76px; }
+}
+
+/* 打字光标 */
+.typewriter-cursor {
+  display: inline-block;
+  width: 2px;
+  height: 1.1em;
+  background: var(--hs-ink);
+  vertical-align: middle;
+  margin-left: 8px;
+  animation: blink 1s step-end infinite;
+}
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+/* 副描述 */
+.hs-sub {
+  font-size: 18px;
+  color: var(--hs-ink-soft);
+  line-height: 1.625;
+  font-weight: 400;
+  margin-bottom: 56px;
+  max-width: 640px;
+  margin-left: auto;
+  margin-right: auto;
+}
+@media (min-width: 1024px) {
+  .hs-sub { margin-left: 0; margin-right: 0; }
+}
+
+/* 服务药丸 */
+.hs-pills {
+  width: 100%;
+  max-width: 640px;
+  margin-left: auto;
+  margin-right: auto;
+}
+@media (min-width: 1024px) {
+  .hs-pills { margin-left: 0; margin-right: 0; }
+}
+.hs-pills h2 {
+  font-size: 32px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--hs-ink);
+  margin-bottom: 8px;
+}
+.hs-pills p.subtitle {
+  color: var(--hs-ink-soft);
+  opacity: 0.85;
+  margin-bottom: 32px;
+  font-size: 16px;
+}
+#pills-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.pill {
+  padding: 8px 16px;
+  font-size: 14px;
+  font-family: var(--hs-font);
+  border-radius: var(--hs-radius);
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.pill.inactive {
+  background: var(--hs-bg);
+  color: var(--hs-accent);
+  border: 1px solid var(--hs-accent-dim);
+}
+.pill.inactive:hover { background: rgba(220, 38, 38, 0.05); }
+.pill.active {
+  background: var(--hs-accent);
+  color: #ffffff;
+  box-shadow: 0 0 0 1px var(--hs-accent-dim);
+}
+.pill.active .check {
+  display: inline-block;
+  margin-left: 6px;
+  animation: checkDrop 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes checkDrop {
+  0% { transform: scale(0); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* 参议反馈横幅 */
+#pills-feedback {
+  margin-top: 24px;
+}
+.feedback-empty {
+  font-size: 12px;
+  font-style: italic;
+  opacity: 0.5;
+  color: var(--hs-ink-soft);
+}
+.feedback-active {
+  background: #fffbff;
+  border: 1px solid #fecaca;
+  border-radius: 16px;
+  padding: 16px 20px;
+  color: var(--hs-ink);
+  font-size: 14px;
+  animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes slideUp {
+  0% { opacity: 0; transform: translateY(12px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+.cta-go {
+  margin-top: 10px;
+  padding: 6px 14px;
+  background: transparent;
+  border: 1px solid var(--hs-accent);
+  color: var(--hs-accent);
+  font-size: 12px;
+  font-family: var(--hs-font);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  border-radius: var(--hs-radius);
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.cta-go:hover { background: var(--hs-accent); color: #ffffff; }
+
+.hidden { display: none !important; }
+
+/* Hero 启动页覆盖层（首次打开即显示，取代 boot 动画） */
+#hero-landing {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+  background: var(--hs-bg);
+}
+#hero-landing.hidden { display: none !important; }
+
+/* hs-content 作为固定层内占满视口 */
+#hero-landing .hs-content {
+  background: transparent;
+  flex: 1;
+  min-height: 100dvh;
+  padding-bottom: 32px;
+  display: flex;
+}
+
+/* 导航在亮色背景可见 */
+#hero-landing .hs-nav .logo .brand,
+#hero-landing .hs-nav .logo .mark,
+#hero-landing .hs-nav .desktop-links a,
+#hero-landing .hs-nav .desktop-cta {
+  color: var(--hs-ink) !important;
+}
+#hero-landing .hs-nav .divider {
+  color: var(--hs-ink-soft) !important;
+}
+
+/* 打字标题 */
+#hero-landing #typewriter-output {
+  color: var(--hs-ink) !important;
+}
+
+/* 副描述 */
+#hero-landing .hs-sub {
+  color: var(--hs-ink-soft) !important;
+}
+
+/* 药丸标题与副标题 */
+#hero-landing .hs-pills h2 { color: var(--hs-ink) !important; }
+#hero-landing .hs-pills p.subtitle { color: var(--hs-ink-soft) !important; }
