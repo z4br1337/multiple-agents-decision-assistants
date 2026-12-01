@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Agent决策辅助平台 · 启动页</title>
+<link rel="stylesheet" href="css/hero-start.css" />
+<script defer src="js/hero-video-scrub.js"></script>
+<script defer src="js/hero-typewriter.js"></script>
+<script defer src="js/hero-pills.js"></script>
+<script defer src="js/hero-nav.js"></script>
+</head>
+<body>
+  <div class="hs-page">
+
+    <!-- 背景视频（独立元素，见 js/hero-video-scrub.js） -->
+    <div class="hs-video">
+      <video id="hero-video" muted playsInline preload="auto">
+        <source src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260601_110537_3a579fa0-7bbc-4d94-9d25-0e816c7840f5.mp4" type="video/mp4" />
+      </video>
+    </div>
+
+    <!-- 导航栏（独立元素，见 js/hero-nav.js） -->
+    <header class="hs-nav">
+      <div class="logo">
+        <span class="brand">Agent决策辅助®</span>
+        <span class="mark">&#10033;</span>
+      </div>
+      <nav class="desktop-links">
+        <a href="#">决策</a>
+        <span class="divider">,&nbsp;</span>
+        <a href="#">分析</a>
+        <span class="divider">,&nbsp;</span>
+        <a href="#">历史</a>
+        <span class="divider">,&nbsp;</span>
+        <a href="#">关于</a>
+      </nav>
+      <a href="#" class="desktop-cta">新建决策</a>
+      <button id="mobile-burger" class="mobile-burger" aria-label="打开菜单">
+        <span></span><span></span><span></span>
+      </button>
+    </header>
+
+    <div id="mobile-menu" class="hs-mobile-menu">
+      <a href="#">决策</a>
+      <a href="#">分析</a>
+      <a href="#">历史</a>
+      <a href="#" class="cta">新建决策</a>
+    </div>
+
+    <!-- 内容容器（独立元素） -->
+    <div class="hs-content">
+      <main id="spade-hero">
+
+        <!-- 打字机标题（独立元素，见 js/hero-typewriter.js） -->
+        <div class="hs-headline">
+          <h1 id="typewriter-output"></h1>
+        </div>
+
+        <!-- 副描述 -->
+        <p class="hs-sub">面向基层公务员与乡镇小微企业，四位分析师从合规、可行、风险、影响四个角度辅助决策，减少经验主义拍板。</p>
+
+        <!-- 分析角度药丸 + 反馈横幅（独立元素，见 js/hero-pills.js） -->
+        <section class="hs-pills">
+          <h2>分析角度</h2>
+          <p class="subtitle">请选择需要分析师关注的方向</p>
+          <div id="pills-container"></div>
+          <div id="pills-feedback"></div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <script>
+    /* 进入分析事件（示例，可接入现有工作台导航） */
+    window.addEventListener("hero-request-analysis", function (e) {
+      console.log("已选定分析角度：", e.detail.angles);
+      // 例如跳转到工作台：
+      // window.location.href = "/";
+    });
+  </script>
+</body>
+</html>

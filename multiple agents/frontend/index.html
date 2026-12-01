@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Agent决策辅助平台 · 多Agent决策辅助系统</title>
+<link rel="stylesheet" href="/static/styles.css" />
+<link rel="stylesheet" href="/static/css/hero-start.css" />
+<script defer src="https://unpkg.com/@phosphor-icons/web"></script>
+</head>
+<body>
+
+<!-- ===== Hero 启动页（首屏，取代原 boot 动画） ===== -->
+<div id="hero-landing">
+  <div class="hs-content">
+    <main id="spade-hero">
+      <div class="hs-headline">
+        <h1 id="typewriter-output"></h1>
+      </div>
+      <p class="hs-sub">面向基层公务员与乡镇小微企业，四位分析师从合规、可行、风险、影响四个角度辅助决策，减少经验主义拍板。</p>
+      <section class="hs-pills">
+        <h2>进入工作台</h2>
+        <p class="subtitle">选择要使用的功能模块</p>
+        <div id="pills-container"></div>
+      </section>
+    </main>
+  </div>
+
+  <div class="hs-video" aria-hidden="true">
+    <div class="hs-grid" id="hero-grid"></div>
+  </div>
+</div>
+
+<header class="site-header">
+  <div class="seal">平台</div>
+  <div class="title-block">
+    <h1>Agent决策辅助平台</h1>
+    <p class="subtitle">多 Agent 决策辅助平台 · 分析参考，用户裁决</p>
+  </div>
+  <span id="mode-badge" class="badge">演示模式</span>
+</header>
+
+<div class="app-shell">
+  <nav class="sidebar">
+    <div class="nav-brand">
+      <span class="ph ph-building-government"></span>
+      Agent决策辅助平台
+    </div>
+    <ul class="nav-list">
+      <li><button class="nav-item active" data-page="input" title="新建决策"><span class="ph ph-document-text nav-icon"></span> <span class="nav-label">新建决策</span></button></li>
+      <li><button class="nav-item" data-page="answer" title="生成分析"><span class="ph ph-layers nav-icon"></span> <span class="nav-label">生成分析</span></button></li>
+      <li><button class="nav-item" data-page="history" title="历史决策"><span class="ph ph-history nav-icon"></span> <span class="nav-label">历史决策</span></button></li>
+    </ul>
+    <div class="nav-divider"></div>
+    <div class="nav-hint">平台仅供参考，建议之外无独立决策之权，最终裁决归于用户。</div>
+  </nav>
+
+  <main class="content">
+    <!-- 分页 1：新建决策 -->
+    <section class="page" id="page-input">
+      <div class="panel-head">
+        <h2>新建决策</h2>
+        <span class="badge" id="status-pill">待输入</span>
+      </div>
+      <label class="field">
+        <span class="label">决策问题（您要决策的问题）</span>
+        <textarea id="question" rows="4" placeholder="例如：是否为王家村引入外部企业投资建设农产品加工厂？"></textarea>
+      </label>
+      <label class="field">
+        <span class="label">背景资料（选填，供四个分析师参考）</span>
+        <textarea id="background" rows="3" placeholder="相关背景、约束条件、已有信息……"></textarea>
+      </label>
+      <p class="hint">提交后，四个分析师将分别从不同角度分析，随后进入讨论环节，由决策汇总为建议，供您裁决。</p>
+      <div class="submit-row">
+        <button id="submit-btn" class="btn-primary">提交决策</button>
+        <label class="debate-toggle" for="enable-debate">
+          <input type="checkbox" id="enable-debate" checked />
+          <span>本次开启 Agent 讨论</span>
+        </label>
+      </div>
+      <p id="error-msg" class="error hidden"></p>
+    </section>
+
+    <!-- 分页 2：生成分析 -->
+    <section class="page hidden" id="page-answer">
+      <div class="answer-topbar">
+        <button id="back-to-input" class="btn-ghost">&lt; 返回新建决策</button>
+      </div>
+      <div id="answer-loading" class="answer-loading hidden">
+        <div class="gen-progress">
+          <div class="gen-progress-head">
+            <span class="gen-status-text"><span class="gen-live-dot"></span><span id="gen-status-label">决策生成中</span></span>
+            <span class="gen-percent" id="gen-percent">0%</span>
+          </div>
+          <div class="gen-bar"><div id="gen-bar-fill" class="gen-bar-fill"></div></div>
+        </div>
+        <div id="gen-agents" class="gen-agents"></div>
+        <div id="gen-steps" class="gen-steps"></div>
+        <div id="gen-console" class="gen-console">
+          <div class="gen-console-bar">
+            <span class="gen-console-dots"><i></i><i></i><i></i></span>
+            <span class="gen-console-title">Agent 思考工作台 · thinking console</span>
+            <span class="gen-console-status" id="gen-console-status">运行中</span>
+          </div>
+          <div class="gen-console-body" id="gen-console-log"></div>
+        </div>
+      </div>
+
+      <div id="answer-result">
+        <div id="result-header"></div>
+        <div id="context-box" class="context-box hidden"></div>
+
+        <section class="answer-block">
+          <div class="block-head">
+            <h2><span class="ph ph-user-group"></span> 四位分析师意见</h2>
+            <span class="block-hint">点击卡片展开详细回答</span>
+          </div>
+          <div id="opinions" class="opinion-grid"></div>
+        </section>
+
+        <section class="answer-block">
+          <div class="block-head">
+            <h2><span class="ph ph-comment-dots"></span> 讨论辩论</h2>
+          </div>
+          <div id="debate" class="debate-list"></div>
+        </section>
+
+        <section class="answer-block summary-block">
+          <div class="block-head">
+            <h2><span class="ph ph-clipboard-document"></span> 决策汇总建议</h2>
+            <span class="block-hint">下滑查看总结</span>
+          </div>
+          <div id="advice" class="advice-body"></div>
+        </section>
+
+        <section class="answer-block ruling-block">
+          <div class="block-head">
+            <h2><span class="ph ph-gavel"></span> 裁决意见</h2>
+          </div>
+          <div id="ruling"></div>
+        </section>
+      </div>
+    </section>
+
+    <!-- 分页 3：历史决策 -->
+    <section class="page hidden" id="page-history">
+      <div class="panel-head">
+        <h2>历史决策</h2>
+        <button id="refresh-history" class="btn-ghost"><span class="ph ph-refresh nav-icon" style="margin-right:6px;"></span>刷新</button>
+      </div>
+      <p class="hint">点击任一决策可查看完整讨论记录与裁决。</p>
+      <ul id="history-list" class="history-list"></ul>
+    </section>
+
+    <!-- 分页 4：历史决策详情（独立于生成分析，互不影响） -->
+    <section class="page hidden" id="page-history-detail">
+      <div class="answer-topbar">
+        <button id="back-to-history" class="btn-ghost">&lt; 返回历史列表</button>
+      </div>
+      <div id="hist-result-header"></div>
+      <div id="hist-context-box" class="context-box hidden"></div>
+
+      <section class="answer-block">
+        <div class="block-head">
+          <h2><span class="ph ph-user-group"></span> 四位分析师意见</h2>
+        </div>
+        <div id="hist-opinions" class="opinion-grid"></div>
+      </section>
+
+      <section class="answer-block">
+        <div class="block-head">
+          <h2><span class="ph ph-comment-dots"></span> 讨论辩论</h2>
+        </div>
+        <div id="hist-debate" class="debate-list"></div>
+      </section>
+
+      <section class="answer-block summary-block">
+        <div class="block-head">
+          <h2><span class="ph ph-clipboard-document"></span> 决策汇总建议</h2>
+        </div>
+        <div id="hist-advice" class="advice-body"></div>
+      </section>
+
+      <section class="answer-block ruling-block">
+        <div class="block-head">
+          <h2><span class="ph ph-gavel"></span> 裁决意见</h2>
+        </div>
+        <div id="hist-ruling"></div>
+      </section>
+    </section>
+  </main>
+</div>
+
+<script defer src="/static/js/hero-parallax.js"></script>
+<script defer src="/static/js/hero-typewriter.js"></script>
+<script defer src="/static/js/hero-pills.js"></script>
+<script defer src="/static/js/hero-nav.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>
