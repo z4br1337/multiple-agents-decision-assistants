@@ -1,7 +1,7 @@
-# Python 应用依赖（为 Railway 生产部署锁定兼容版本范围）
-fastapi>=0.115.0,<0.116.0
-uvicorn[standard]>=0.30.0,<0.31.0
-langgraph>=0.2.0,<0.3.0
-openai>=1.40.0,<2.0.0
-pydantic>=2.7.0,<3.0.0
-python-dotenv>=1.0.0,<2.0.0
+# 生产运行时依赖（宽松下界，由 pip 在 Railway 的 Python 环境上自选兼容版本）
+fastapi>=0.115
+uvicorn[standard]>=0.30
+langgraph>=0.2
+openai>=1.40
+pydantic>=2.7
+python-dotenv>=1.0
