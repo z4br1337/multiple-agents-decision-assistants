@@ -1,0 +1,32 @@
+# 新域名就绪后，把下面两处 YOUR_DOMAIN 改成你的新域名（例如 cabinet.yourdomain.com），
+# 然后执行：kubectl apply -f cabinet-ingress.yaml
+#
+# 另外，到你的 DNS 服务商（新域名所在平台）添加一条 A 记录：
+#   名称：你买的新域名（或子域名，如 cabinet.yourdomain.com）
+#   IPv4 地址：43.165.179.20   （当前服务器公网 IP）
+#   如果用 Cloudflare，把橙色代理（Proxied）打开。
+
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: multiple-agents-decision-assistants
+  namespace: yuanxiaofang
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: YOUR_DOMAIN
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: multiple-agents-decision-assistants
+                port:
+                  number: 8080
+  tls:
+    - hosts:
+        - YOUR_DOMAIN
+      secretName: multiple-agents-decision-assistants-tls
