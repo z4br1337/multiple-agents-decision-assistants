@@ -1,7 +1,7 @@
-# 生产运行时依赖（宽松下界，由 pip 在 Railway 的 Python 环境上自选兼容版本）
-fastapi>=0.115
-uvicorn[standard]>=0.30
-langgraph>=0.2
-openai>=1.40
-pydantic>=2.7
-python-dotenv>=1.0
+# 生产运行时依赖（锁定版本，保证在 Zeabur 开源版的 Docker 构建可复现）
+fastapi==0.165.0
+uvicorn[standard]==0.55.0
+langgraph==1.2.24
+openai==3.60.0
+pydantic==2.14.4
+python-dotenv==1.2.4
