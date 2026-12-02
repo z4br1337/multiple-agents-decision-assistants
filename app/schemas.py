@@ -24,6 +24,19 @@ class ConflictOut(BaseModel):
     positions: str
 
 
+class PlanOut(BaseModel):
+    """一套备选方案，偏向不同，内含该方案下的建议、共识与分歧。"""
+    key: str
+    name: str
+    bias: str = ""
+    summary: str = ""
+    recommendation: str = ""
+    action_plan: list[str] = []
+    risks: list[str] = []
+    consensus: list[str] = []
+    conflicts: list[ConflictOut] = []
+
+
 class AdviceOut(BaseModel):
     """决策汇总的综合建议。"""
     summary: str = ""
@@ -32,6 +45,7 @@ class AdviceOut(BaseModel):
     recommendation: str = ""
     action_plan: list[str] = []
     risks: list[str] = []
+    plans: list[PlanOut] = []
 
 
 class RulingOut(BaseModel):
@@ -65,6 +79,11 @@ class RulingCreate(BaseModel):
     comment: str = ""
 
 
+class PreferenceCreate(BaseModel):
+    plan_key: str
+    plan_name: str = ""
+
+
 class DecisionOut(BaseModel):
     id: str
     question: str
@@ -75,4 +94,6 @@ class DecisionOut(BaseModel):
     advice: Optional[AdviceOut] = None
     context_cases: list[dict] = []
     ruling: Optional[RulingOut] = None
+    chosen_plan: Optional[str] = None
+    chosen_plan_name: Optional[str] = None
     created_at: str

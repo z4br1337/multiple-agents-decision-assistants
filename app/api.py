@@ -17,6 +17,7 @@ from .schemas import (
     DecisionCreate,
     DecisionOut,
     LoginRequest,
+    PreferenceCreate,
     RegisterRequest,
     RulingCreate,
     UserOut,
@@ -129,6 +130,15 @@ def rule_decision(decision_id: str, body: RulingCreate, username: str = Depends(
     return _row_to_out(store.get_decision(decision_id))
 
 
+@router.post("/decisions/{decision_id}/preference", response_model=DecisionOut)
+def choose_preference(decision_id: str, body: PreferenceCreate, username: str = Depends(current_user)):
+    row = store.get_decision(decision_id)
+    if not row or row.get("user_id") != username:
+        raise HTTPException(status_code=404, detail="决策单不存在")
+    store.save_preference(username, decision_id, body.plan_key, body.plan_name)
+    return _row_to_out(store.get_decision(decision_id))
+
+
 def _row_to_out(row: dict) -> DecisionOut:
     transcript = json_loads(row["transcript"])
     ruling = None
@@ -148,6 +158,8 @@ def _row_to_out(row: dict) -> DecisionOut:
         advice=transcript.get("advice"),
         context_cases=transcript.get("context_cases", []),
         ruling=ruling,
+        chosen_plan=row.get("chosen_plan_key"),
+        chosen_plan_name=row.get("chosen_plan_name"),
         created_at=row["created_at"],
     )
 

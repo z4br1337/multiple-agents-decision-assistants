@@ -100,6 +100,7 @@ async def _synthesize(state: CabinetState):
         opinions=state["opinions"],
         debate=state["debate"],
         knowledge=knowledge.search("chief", state["question"]),
+        preference_hint=store.get_preference_hint(state.get("user_id", "")),
     )
     return {"advice": advice}
 

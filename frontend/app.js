@@ -303,7 +303,8 @@ function renderDecision(d, target) {
   if ((a.risks || []).length) {
     parts.push(h4("风险与应对") + `<ul class="advice-list">${a.risks.map(r => `<li>${boldLead(r)}</li>`).join("")}</ul>`);
   }
-  $(pfx("advice")).innerHTML = parts.join("") || `<p class="advice-summary">暂无汇总建议。</p>`;
+  $(pfx("advice")) && ($(pfx("advice")).innerHTML = parts.join(""));
+  renderPlans(pfx, d, a);
 
   const rulingBox = $(pfx("ruling"));
   if (d.ruling) {
@@ -328,6 +329,49 @@ function renderDecision(d, target) {
         <p class="hint" style="margin-top:6px;">提交后，该决策将标记为已裁决并保存入档，供后续决策参考。</p>
       </div>`;
   }
+}
+
+function renderPlans(pfx, d, a) {
+  const box = $(pfx("plans"));
+  if (!box) return;
+  const plans = Array.isArray(a.plans) ? a.plans : [];
+  if (!plans.length) {
+    box.innerHTML = `<div class="plans-empty">本次未生成备选方案。${a.summary ? esc(a.summary) : ""}</div>`;
+    return;
+  }
+  const chosen = d.chosen_plan;
+  const bl = (s) => {
+    const t = esc(s);
+    const m = t.match(/^([^<，。；;:：]{2,28})([，。；;:：])([\s\S]*)$/);
+    return m ? `<strong>${m[1]}</strong>${m[2]}${m[3]}` : t;
+  };
+  const listLi = (arr, ordered) => {
+    const tag = ordered ? "ol" : "ul";
+    return `<${tag} class="plan-list">${arr.map(x => `<li>${bl(x)}</li>`).join("")}</${tag}>`;
+  };
+  box.innerHTML = plans.map((p, i) => {
+    const sel = chosen && chosen === p.key;
+    const folds = [];
+    if ((p.consensus || []).length) folds.push(`<div class="plan-fold-sec"><h6>共识</h6>${listLi(p.consensus, false)}</div>`);
+    if ((p.conflicts || []).length) folds.push(`<div class="plan-fold-sec"><h6>分歧</h6>${p.conflicts.map(c => `<div class="plan-conflict"><strong>${esc(c.issue)}</strong><span>${esc(c.positions)}</span></div>`).join("")}</div>`);
+    const fold = folds.length ? `<details class="plan-fold"><summary>共识与分歧（点击展开）</summary>${folds.join("")}</details>` : "";
+    return `
+      <div class="plan-card${sel ? " selected" : ""}" data-plan-key="${esc(p.key || "")}">
+        <div class="plan-head">
+          <div class="plan-title">
+            <span class="plan-index">方案 ${String.fromCharCode(65 + i)}</span>
+            <span class="plan-name">${esc(p.name || ("方案" + (i + 1)))}</span>
+          </div>
+          <button type="button" class="plan-select-btn${sel ? " is-selected" : ""}" data-plan-key="${esc(p.key || "")}" data-plan-name="${esc(p.name || "")}" ${sel ? "disabled" : ""}>${sel ? "已选择" : "选择此方案"}</button>
+        </div>
+        ${p.bias ? `<p class="plan-bias"><span class="plan-bias-tag">偏向</span>${esc(p.bias)}</p>` : ""}
+        ${p.summary ? `<p class="plan-summary">${bl(p.summary)}</p>` : ""}
+        ${p.recommendation ? `<div class="plan-block"><h5>综合建议</h5><p class="plan-rec">${bl(p.recommendation)}</p></div>` : ""}
+        ${(p.action_plan || []).length ? `<div class="plan-block"><h5>建议步骤</h5>${listLi(p.action_plan, true)}</div>` : ""}
+        ${(p.risks || []).length ? `<div class="plan-block"><h5>风险与应对</h5>${listLi(p.risks, false)}</div>` : ""}
+        ${fold}
+      </div>`;
+  }).join("");
 }
 
 async function submitRuling(conclusion, target) {
@@ -406,6 +450,48 @@ const bindOpinionToggle = (elId) => {
 };
 bindOpinionToggle("opinions");
 bindOpinionToggle("hist-opinions");
+
+/* 方案选择：点击记录用户偏好，平台由此学习其决策偏向 */
+const bindPlanSelect = (elId) => {
+  const el = $(elId);
+  if (!el) return;
+  el.addEventListener("click", async (e) => {
+    const btn = e.target.closest(".plan-select-btn");
+    if (!btn || btn.disabled) return;
+    if (!currentId) { alert("决策尚未生成完成，请稍候再选。"); return; }
+    const key = btn.dataset.planKey;
+    const name = btn.dataset.planName || "";
+    btn.disabled = true;
+    btn.textContent = "记录中…";
+    try {
+      const r = await fetch(`${BASE}/api/decisions/${currentId}/preference`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ plan_key: key, plan_name: name }),
+      });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const data = await r.json();
+      renderDecision(data, el.id.startsWith("hist-") ? "history" : "answer");
+    } catch (err) {
+      btn.disabled = false;
+      btn.textContent = "选择此方案";
+      alert("记录偏好失败：" + err.message);
+    }
+  });
+};
+bindPlanSelect("plans");
+bindPlanSelect("hist-plans");
+
+/* 讨论辩论默认折叠，点击「查看详情」展开 */
+document.querySelectorAll(".block-toggle").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const list = $(btn.dataset.target);
+    const section = btn.closest(".debate-block");
+    if (!list || !section) return;
+    const collapsed = section.classList.toggle("collapsed");
+    btn.textContent = collapsed ? "查看详情" : "收起";
+  });
+});
 
 /* ---------- Hero 启动页 ---------- */
 function showHero() {

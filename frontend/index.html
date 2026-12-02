@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Agent决策辅助平台 · 多Agent决策辅助系统</title>
-<link rel="stylesheet" href="/static/styles.css?v=2" />
+<link rel="stylesheet" href="/static/styles.css?v=3" />
 <link rel="stylesheet" href="/static/css/hero-start.css?v=3" />
 <!-- 图标库：异步加载，不阻塞页面核心脚本（国内网络下 unpkg 偶发慢） -->
 <script async src="https://unpkg.com/@phosphor-icons/web"></script>
@@ -152,6 +152,14 @@
         <div id="result-header"></div>
         <div id="context-box" class="context-box hidden"></div>
 
+        <section class="answer-block plans-block">
+          <div class="block-head">
+            <h2><span class="ph ph-scales"></span> 三套备选方案</h2>
+            <span class="block-hint">汇总 AI 依不同偏向生成 · 选择其一将记录您的偏好，平台由此更懂您</span>
+          </div>
+          <div id="plans" class="plans-grid"></div>
+        </section>
+
         <section class="answer-block">
           <div class="block-head">
             <h2><span class="ph ph-user-group"></span> 四位分析师意见</h2>
@@ -160,19 +168,12 @@
           <div id="opinions" class="opinion-grid"></div>
         </section>
 
-        <section class="answer-block">
+        <section class="answer-block debate-block collapsed">
           <div class="block-head">
             <h2><span class="ph ph-comment-dots"></span> 讨论辩论</h2>
+            <button type="button" class="block-toggle" data-target="debate">查看详情</button>
           </div>
-          <div id="debate" class="debate-list"></div>
-        </section>
-
-        <section class="answer-block summary-block">
-          <div class="block-head">
-            <h2><span class="ph ph-clipboard-document"></span> 决策汇总建议</h2>
-            <span class="block-hint">下滑查看总结</span>
-          </div>
-          <div id="advice" class="advice-body"></div>
+          <div id="debate" class="debate-list collapsible"></div>
         </section>
 
         <section class="answer-block ruling-block">
@@ -202,6 +203,14 @@
       <div id="hist-result-header"></div>
       <div id="hist-context-box" class="context-box hidden"></div>
 
+      <section class="answer-block plans-block">
+        <div class="block-head">
+          <h2><span class="ph ph-scales"></span> 三套备选方案</h2>
+          <span class="block-hint">汇总 AI 依不同偏向生成 · 选择其一记录偏好</span>
+        </div>
+        <div id="hist-plans" class="plans-grid"></div>
+      </section>
+
       <section class="answer-block">
         <div class="block-head">
           <h2><span class="ph ph-user-group"></span> 四位分析师意见</h2>
@@ -209,18 +218,12 @@
         <div id="hist-opinions" class="opinion-grid"></div>
       </section>
 
-      <section class="answer-block">
+      <section class="answer-block debate-block collapsed">
         <div class="block-head">
           <h2><span class="ph ph-comment-dots"></span> 讨论辩论</h2>
+          <button type="button" class="block-toggle" data-target="hist-debate">查看详情</button>
         </div>
-        <div id="hist-debate" class="debate-list"></div>
-      </section>
-
-      <section class="answer-block summary-block">
-        <div class="block-head">
-          <h2><span class="ph ph-clipboard-document"></span> 决策汇总建议</h2>
-        </div>
-        <div id="hist-advice" class="advice-body"></div>
+        <div id="hist-debate" class="debate-list collapsible"></div>
       </section>
 
       <section class="answer-block ruling-block">

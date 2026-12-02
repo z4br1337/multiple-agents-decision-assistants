@@ -18,9 +18,21 @@ CREATE TABLE IF NOT EXISTS decisions (
     ruling_comment TEXT,
     created_at TEXT NOT NULL,
     ruled_at TEXT,
-    user_id TEXT DEFAULT ''
+    user_id TEXT DEFAULT '',
+    chosen_plan_key TEXT,
+    chosen_plan_name TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_decisions_status_created ON decisions(status, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS plan_preferences (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id TEXT NOT NULL,
+    decision_id TEXT,
+    plan_key TEXT NOT NULL,
+    plan_name TEXT,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_pref_user ON plan_preferences(user_id);
 
 CREATE TABLE IF NOT EXISTS users (
     username TEXT PRIMARY KEY,
@@ -56,6 +68,10 @@ def init_db():
             cols = {r["name"] for r in conn.execute("PRAGMA table_info(decisions)").fetchall()}
             if "user_id" not in cols:
                 conn.execute("ALTER TABLE decisions ADD COLUMN user_id TEXT DEFAULT ''")
+            if "chosen_plan_key" not in cols:
+                conn.execute("ALTER TABLE decisions ADD COLUMN chosen_plan_key TEXT")
+            if "chosen_plan_name" not in cols:
+                conn.execute("ALTER TABLE decisions ADD COLUMN chosen_plan_name TEXT")
             # 迁移完成后再创建依赖 user_id 的索引
             conn.execute(
                 "CREATE INDEX IF NOT EXISTS idx_decisions_user_created "
@@ -182,6 +198,50 @@ def update_ruling(decision_id: str, conclusion: str, comment: str) -> None:
             )
     finally:
         conn.close()
+
+
+# ---------- 方案偏好 ----------
+def save_preference(user_id: str, decision_id: str, plan_key: str, plan_name: str = "") -> None:
+    """记录用户对某个方案的偏好，同时写回该决策单。"""
+    created_at = datetime.now(timezone.utc).isoformat()
+    conn = _connect()
+    try:
+        with conn:
+            conn.execute(
+                "INSERT INTO plan_preferences (user_id, decision_id, plan_key, plan_name, created_at) "
+                "VALUES (?, ?, ?, ?, ?)",
+                (user_id, decision_id, plan_key, plan_name, created_at),
+            )
+            conn.execute(
+                "UPDATE decisions SET chosen_plan_key = ?, chosen_plan_name = ? WHERE id = ?",
+                (plan_key, plan_name, decision_id),
+            )
+    finally:
+        conn.close()
+
+
+def get_preference_hint(user_id: str) -> str:
+    """返回该用户的方案偏好画像，供汇总 AI 参考；无记录则返回空串。"""
+    if not user_id:
+        return ""
+    conn = _connect()
+    try:
+        rows = conn.execute(
+            "SELECT plan_name, COUNT(*) AS c FROM plan_preferences "
+            "WHERE user_id = ? GROUP BY plan_name ORDER BY c DESC",
+            (user_id,),
+        ).fetchall()
+    finally:
+        conn.close()
+    total = sum(r["c"] for r in rows)
+    if total <= 0:
+        return ""
+    top = rows[0]
+    pct = round(top["c"] * 100 / total)
+    if not top["plan_name"]:
+        return ""
+    return f"用户过往在类似决策中更倾向「{top['plan_name']}」这一偏向的方案（占其已选方案的 {pct}%），可作为排序参考。"
+
 
 
 def _tokens(text: str) -> list[str]:
