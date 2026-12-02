@@ -17,9 +17,25 @@ CREATE TABLE IF NOT EXISTS decisions (
     ruling_conclusion TEXT,
     ruling_comment TEXT,
     created_at TEXT NOT NULL,
-    ruled_at TEXT
+    ruled_at TEXT,
+    user_id TEXT DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS idx_decisions_status_created ON decisions(status, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS users (
+    username TEXT PRIMARY KEY,
+    pw_hash TEXT NOT NULL,
+    salt TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+    token TEXT PRIMARY KEY,
+    username TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_sessions_username ON sessions(username);
 """
 
 
@@ -36,23 +52,97 @@ def init_db():
     try:
         with conn:
             conn.executescript(_SCHEMA)
+            # 旧库迁移：decisions 表补 user_id 列（必须在建 user_id 索引之前）
+            cols = {r["name"] for r in conn.execute("PRAGMA table_info(decisions)").fetchall()}
+            if "user_id" not in cols:
+                conn.execute("ALTER TABLE decisions ADD COLUMN user_id TEXT DEFAULT ''")
+            # 迁移完成后再创建依赖 user_id 的索引
+            conn.execute(
+                "CREATE INDEX IF NOT EXISTS idx_decisions_user_created "
+                "ON decisions(user_id, created_at DESC)"
+            )
     finally:
         conn.close()
 
 
-def save_decision(decision_id: str, question: str, background: str, transcript: dict, created_at: str):
+# ---------- 用户 ----------
+def create_user(username: str, pw_hash: str, salt: str) -> None:
     conn = _connect()
     try:
         with conn:
             conn.execute(
-                "INSERT INTO decisions (id, question, background, transcript, status, created_at) "
-                "VALUES (?, ?, ?, ?, 'pending', ?)",
+                "INSERT INTO users (username, pw_hash, salt, created_at) VALUES (?, ?, ?, ?)",
+                (username, pw_hash, salt, datetime.now(timezone.utc).isoformat()),
+            )
+    finally:
+        conn.close()
+
+
+def get_user(username: str) -> Optional[dict]:
+    conn = _connect()
+    try:
+        row = conn.execute("SELECT * FROM users WHERE username = ?", (username,)).fetchone()
+    finally:
+        conn.close()
+    return dict(row) if row else None
+
+
+# ---------- 会话 ----------
+def create_session(token: str, username: str, expires_at: str) -> None:
+    conn = _connect()
+    try:
+        with conn:
+            conn.execute(
+                "INSERT INTO sessions (token, username, created_at, expires_at) VALUES (?, ?, ?, ?)",
+                (token, username, datetime.now(timezone.utc).isoformat(), expires_at),
+            )
+    finally:
+        conn.close()
+
+
+def get_session(token: str) -> Optional[dict]:
+    conn = _connect()
+    try:
+        row = conn.execute("SELECT * FROM sessions WHERE token = ?", (token,)).fetchone()
+    finally:
+        conn.close()
+    if not row:
+        return None
+    data = dict(row)
+    try:
+        if datetime.fromisoformat(data["expires_at"]) < datetime.now(timezone.utc):
+            delete_session(token)
+            return None
+    except ValueError:
+        return None
+    return data
+
+
+def delete_session(token: str) -> None:
+    conn = _connect()
+    try:
+        with conn:
+            conn.execute("DELETE FROM sessions WHERE token = ?", (token,))
+    finally:
+        conn.close()
+
+
+# ---------- 决策 ----------
+def save_decision(decision_id: str, question: str, background: str, transcript: dict,
+                  created_at: str, user_id: str = ""):
+    conn = _connect()
+    try:
+        with conn:
+            conn.execute(
+                "INSERT INTO decisions (id, question, background, transcript, status, created_at, user_id) "
+                "VALUES (?, ?, ?, ?, 'pending', ?, ?)",
                 (
                     decision_id,
                     question,
                     background,
                     json.dumps(transcript, ensure_ascii=False),
                     created_at,
+                    user_id,
                 ),
             )
     finally:
@@ -68,13 +158,13 @@ def get_decision(decision_id: str) -> Optional[dict]:
     return dict(row) if row else None
 
 
-def list_decisions(limit: int = 50) -> list[dict]:
+def list_decisions(user_id: str, limit: int = 100) -> list[dict]:
     conn = _connect()
     try:
         rows = conn.execute(
             "SELECT id, question, status, ruling_conclusion, created_at, ruled_at "
-            "FROM decisions ORDER BY created_at DESC LIMIT ?",
-            (limit,),
+            "FROM decisions WHERE user_id = ? ORDER BY created_at DESC LIMIT ?",
+            (user_id, limit),
         ).fetchall()
     finally:
         conn.close()
@@ -98,8 +188,8 @@ def _tokens(text: str) -> list[str]:
     return re.findall(r"[\u4e00-\u9fa5]{2,6}|[A-Za-z0-9]{2,}", text)
 
 
-def find_similar(question: str, limit: int = 3) -> list[dict]:
-    """关键词模糊匹配已裁决的历史决策（语义检索将在知识库阶段接入）。"""
+def find_similar(question: str, user_id: str, limit: int = 3) -> list[dict]:
+    """关键词模糊匹配当前用户已裁决的历史决策（语义检索将在知识库阶段接入）。"""
     tokens = _tokens(question)[:6]
     seen: set[str] = set()
     results: list[dict] = []
@@ -109,9 +199,9 @@ def find_similar(question: str, limit: int = 3) -> list[dict]:
         for tok in tokens:
             rows = conn.execute(
                 "SELECT id, question, ruling_conclusion, ruling_comment FROM decisions "
-                "WHERE status = 'ruled' AND question LIKE ? "
+                "WHERE status = 'ruled' AND user_id = ? AND question LIKE ? "
                 "ORDER BY created_at DESC LIMIT ?",
-                (f"%{tok}%", limit),
+                (user_id, f"%{tok}%", limit),
             ).fetchall()
             for row in rows:
                 if row["id"] not in seen:
@@ -134,8 +224,8 @@ def find_similar(question: str, limit: int = 3) -> list[dict]:
         try:
             rows = conn.execute(
                 "SELECT id, question, ruling_conclusion, ruling_comment FROM decisions "
-                "WHERE status = 'ruled' ORDER BY created_at DESC LIMIT ?",
-                (limit,),
+                "WHERE status = 'ruled' AND user_id = ? ORDER BY created_at DESC LIMIT ?",
+                (user_id, limit),
             ).fetchall()
             results = [
                 {

@@ -18,6 +18,7 @@ class CabinetState(TypedDict, total=False):
     question: str
     background: str
     created_at: str
+    user_id: str
     context_cases: list
     opinions: list[dict]
     debate: list[dict]
@@ -26,7 +27,7 @@ class CabinetState(TypedDict, total=False):
 
 
 async def _retrieve(state: CabinetState):
-    cases = store.find_similar(state["question"], limit=3)
+    cases = store.find_similar(state["question"], state.get("user_id", ""), limit=3)
     return {
         "context_cases": [
             {
@@ -115,6 +116,7 @@ async def _persist(state: CabinetState):
             "context_cases": state.get("context_cases", []),
         },
         created_at=state["created_at"],
+        user_id=state.get("user_id", ""),
     )
     return {}
 
@@ -138,12 +140,14 @@ def _build_graph():
 _graph = _build_graph()
 
 
-async def run_decision(question: str, background: str = "", enable_debate: bool | None = None) -> CabinetState:
+async def run_decision(question: str, background: str = "", enable_debate: bool | None = None,
+                       user_id: str = "") -> CabinetState:
     state: CabinetState = {
         "decision_id": uuid.uuid4().hex,
         "question": question.strip(),
         "background": background.strip(),
         "created_at": datetime.now(timezone.utc).isoformat(),
+        "user_id": user_id,
         "context_cases": [],
         "opinions": [],
         "debate": [],

@@ -4,11 +4,42 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Agent决策辅助平台 · 多Agent决策辅助系统</title>
-<link rel="stylesheet" href="/static/styles.css" />
-<link rel="stylesheet" href="/static/css/hero-start.css" />
-<script defer src="https://unpkg.com/@phosphor-icons/web"></script>
+<link rel="stylesheet" href="/static/styles.css?v=2" />
+<link rel="stylesheet" href="/static/css/hero-start.css?v=3" />
+<!-- 图标库：异步加载，不阻塞页面核心脚本（国内网络下 unpkg 偶发慢） -->
+<script async src="https://unpkg.com/@phosphor-icons/web"></script>
 </head>
 <body>
+
+<!-- ===== 登录页（首屏门禁，按账号分离数据） ===== -->
+<div id="login-page">
+  <div class="login-card">
+    <div class="login-brand">
+      <div class="login-avatar"><img src="/static/hero-character.jpg?v=2" alt="元小芳" /></div>
+      <h1 class="login-logo">元小芳</h1>
+      <p class="login-subtitle">多智能体协同决策辅助平台</p>
+    </div>
+    <form id="login-form" class="login-form" autocomplete="on">
+      <label class="login-field">
+        <span class="login-label">用户名</span>
+        <input id="login-username" name="username" type="text" placeholder="请输入用户名"
+               autocomplete="username" autofocus required />
+      </label>
+      <label class="login-field">
+        <span class="login-label">密码</span>
+        <input id="login-password" name="password" type="password" placeholder="请输入密码"
+               autocomplete="current-password" required />
+      </label>
+      <p id="login-error" class="login-error hidden" role="alert"></p>
+      <button id="login-submit" type="submit" class="login-btn">登 录</button>
+    </form>
+    <p class="login-switch">
+      <span id="login-switch-text">没有账号？</span>
+      <button id="login-switch-btn" type="button" class="login-link">立即注册</button>
+    </p>
+    <p class="login-foot">登录后，您的决策记录将按账号独立保存</p>
+  </div>
+</div>
 
 <!-- ===== Hero 启动页（首屏，取代原 boot 动画） ===== -->
 <div id="hero-landing">
@@ -45,6 +76,10 @@
     <p class="subtitle">多 Agent 决策辅助平台 · 分析参考，用户裁决</p>
   </div>
   <span id="mode-badge" class="badge">演示模式</span>
+  <div class="user-box">
+    <span class="user-name" id="current-user"></span>
+    <button id="logout-btn" class="logout-btn" type="button" title="退出登录">退出</button>
+  </div>
 </header>
 
 <div class="app-shell">
@@ -198,11 +233,11 @@
   </main>
 </div>
 
-<script defer src="/static/js/hero-parallax.js"></script>
-<script type="module" src="/static/js/hero-3d.js"></script>
-<script defer src="/static/js/hero-typewriter.js"></script>
-<script defer src="/static/js/hero-pills.js"></script>
-<script defer src="/static/js/hero-nav.js"></script>
-<script src="/static/app.js"></script>
+<script defer src="/static/js/hero-parallax.js?v=2"></script>
+<script type="module" src="/static/js/hero-3d.js?v=2"></script>
+<script defer src="/static/js/hero-typewriter.js?v=2"></script>
+<script defer src="/static/js/hero-pills.js?v=2"></script>
+<script defer src="/static/js/hero-nav.js?v=2"></script>
+<script src="/static/app.js?v=2"></script>
 </body>
 </html>

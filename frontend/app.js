@@ -438,6 +438,117 @@ function initHeroLanding() {
   });
 }
 
-/* 首屏：直接显示 Hero 启动页，取代原 boot 动画 */
+/* ---------- 认证门禁（登录页 · 按账号分离数据） ---------- */
+let authMode = "login"; // login | register
+let currentUsername = "";
+
+function setAuthMode(mode) {
+  authMode = mode;
+  const isLogin = mode === "login";
+  const submit = $("login-submit");
+  if (submit) submit.textContent = isLogin ? "登 录" : "注 册";
+  const st = $("login-switch-text");
+  if (st) st.textContent = isLogin ? "没有账号？" : "已有账号？";
+  const sb = $("login-switch-btn");
+  if (sb) sb.textContent = isLogin ? "立即注册" : "去登录";
+  const pw = $("login-password");
+  if (pw) pw.setAttribute("autocomplete", isLogin ? "current-password" : "new-password");
+  hideLoginError();
+}
+
+function showLoginError(msg) {
+  const el = $("login-error");
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.remove("hidden");
+}
+function hideLoginError() {
+  const el = $("login-error");
+  if (!el) return;
+  el.textContent = "";
+  el.classList.add("hidden");
+}
+
+function showLoginPage() {
+  const login = $("login-page");
+  const hero = $("hero-landing");
+  const shell = document.querySelector(".app-shell");
+  if (login) { login.classList.remove("hidden"); login.style.display = "flex"; }
+  if (hero) hero.style.display = "none";
+  if (shell) shell.style.display = "none";
+  hideLoginError();
+}
+
+function enterLoggedIn(username) {
+  currentUsername = username || "";
+  const uEl = $("current-user");
+  if (uEl) uEl.textContent = currentUsername;
+  const login = $("login-page");
+  if (login) { login.classList.add("hidden"); login.style.display = "none"; }
+  showHero();
+}
+
+async function submitAuth() {
+  const username = $("login-username").value.trim();
+  const password = $("login-password").value;
+  if (!username) return showLoginError("请输入用户名");
+  if (!password) return showLoginError("请输入密码");
+  if (authMode === "register" && password.length < 6) return showLoginError("密码至少 6 位");
+
+  const btn = $("login-submit");
+  btn.disabled = true;
+  const label = btn.textContent;
+  hideLoginError();
+  const endpoint = authMode === "login" ? "/api/auth/login" : "/api/auth/register";
+  try {
+    const r = await fetch(BASE + endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username, password }),
+    });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.detail || ("HTTP " + r.status));
+    enterLoggedIn(data.username || username);
+  } catch (err) {
+    showLoginError(err.message || "操作失败，请稍后重试");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = label;
+  }
+}
+
+async function doLogout() {
+  try { await fetch(BASE + "/api/auth/logout", { method: "POST" }); } catch (_) { /* 忽略 */ }
+  const up = $("login-username"); if (up) up.value = "";
+  const pp = $("login-password"); if (pp) pp.value = "";
+  if ($("login-submit")) $("login-submit").textContent = "登 录";
+  showLoginPage();
+  setAuthMode("login");
+}
+
+async function initAuth() {
+  try {
+    const r = await fetch(BASE + "/api/auth/me");
+    if (r.ok) {
+      const data = await r.json();
+      enterLoggedIn(data.username);
+      return;
+    }
+  } catch (_) { /* 未登录或服务异常，回落到登录页 */ }
+  showLoginPage();
+}
+
+function initAuthUI() {
+  const form = $("login-form");
+  if (form) form.addEventListener("submit", (e) => { e.preventDefault(); submitAuth(); });
+  const sw = $("login-switch-btn");
+  if (sw) sw.addEventListener("click", () => setAuthMode(authMode === "login" ? "register" : "login"));
+  const lo = $("logout-btn");
+  if (lo) lo.addEventListener("click", doLogout);
+  setAuthMode("login");
+}
+
+/* 首屏：先鉴权，再决定进入登录页还是 Hero 启动页 */
 initHeroLanding();
-showHero();
+initAuthUI();
+initAuth();
