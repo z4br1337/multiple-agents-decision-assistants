@@ -193,12 +193,16 @@ async function submitDecision() {
   const enableDebate = $("enable-debate") ? $("enable-debate").checked : true;
 
   _startGenerating(enableDebate);
+  const controller = new AbortController();
+  let timeoutId = setTimeout(() => controller.abort(), 100000);
   try {
     const r = await fetch(`${BASE}/api/decisions`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ question, background, enable_debate: enableDebate }),
+      signal: controller.signal,
     });
+    clearTimeout(timeoutId);
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     const data = await r.json();
     currentId = data.id;
@@ -216,14 +220,15 @@ async function submitDecision() {
       loadHistory();
     }
   } catch (err) {
+    clearTimeout(timeoutId);
     _finishGenerating(false);
     setTimeout(() => {
       const stillOnGen = !$("page-answer").classList.contains("hidden") && !$("answer-loading").classList.contains("hidden");
       if (stillOnGen) {
         showPage("input");
-        showError("提交失败：" + err.message);
+        showError(err.name === "AbortError" ? "提交失败：生成超时，请稍后重试" : "提交失败：" + err.message);
       } else {
-        alert("提交失败：" + err.message);
+        alert(err.name === "AbortError" ? "提交失败：生成超时，请稍后重试" : "提交失败：" + err.message);
       }
     }, 900);
   } finally {

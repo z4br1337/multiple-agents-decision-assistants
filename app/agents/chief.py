@@ -306,10 +306,13 @@ async def synthesize(
         .replace("{knowledge}", knowledge or "（本次未检索到相关知识库条目）")
         .replace("{preference}", preference_hint or "（暂无该用户的历史方案偏好记录）")
     )
-    raw = await llm.chat(
-        "chief",
-        system,
-        _user_prompt(question, background, context_cases, opinions, debate),
-        temperature=0.4,
-    )
+    try:
+        raw = await llm.chat(
+            "chief",
+            system,
+            _user_prompt(question, background, context_cases, opinions, debate),
+            temperature=0.4,
+        )
+    except Exception:
+        return _mock_advice(question, opinions)
     return _parse_advice(raw, question=question)

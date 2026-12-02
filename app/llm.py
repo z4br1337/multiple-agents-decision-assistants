@@ -1,7 +1,13 @@
 import asyncio
+import os
 from typing import Optional
 
 from .config import settings
+
+
+# 单次大模型请求的硬超时（秒）。避免某家模型服务端 stall 不返回，
+# 拖垮整个多 Agent 生成流程。
+LLM_REQUEST_TIMEOUT = float(os.getenv("LLM_REQUEST_TIMEOUT", "30"))
 
 
 class _LLMClient:
@@ -9,6 +15,7 @@ class _LLMClient:
 
     def __init__(self, api_key: str, base_url: str, model: str):
         self.model = model
+        self.timeout = LLM_REQUEST_TIMEOUT
         self._client = None
         if api_key.strip():
             from openai import AsyncOpenAI
@@ -26,14 +33,17 @@ class _LLMClient:
         last_error: Optional[Exception] = None
         for attempt in range(2):
             try:
-                response = await self._client.chat.completions.create(
-                    model=self.model,
-                    messages=[
-                        {"role": "system", "content": system},
-                        {"role": "user", "content": user},
-                    ],
-                    temperature=temperature,
-                    max_tokens=settings.max_tokens,
+                response = await asyncio.wait_for(
+                    self._client.chat.completions.create(
+                        model=self.model,
+                        messages=[
+                            {"role": "system", "content": system},
+                            {"role": "user", "content": user},
+                        ],
+                        temperature=temperature,
+                        max_tokens=settings.max_tokens,
+                    ),
+                    timeout=self.timeout,
                 )
                 return response.choices[0].message.content or ""
             except Exception as error:

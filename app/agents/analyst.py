@@ -103,7 +103,10 @@ def _mock_debate_reply(persona: Persona, question: str, my_opinion: str, others:
 
 
 async def analyze(persona: Persona, question: str, background: str, context_cases: list, knowledge: str = "") -> str:
-    """草拟处理意见（初议）。未配置该 Agent API Key 时使用 Mock 内容。"""
+    """草拟处理意见（初议）。未配置该 Agent API Key 时使用 Mock 内容。
+
+    模型调用失败/超时时，回退为 Mock，保证单个分析师异常不会拖垮整体生成。
+    """
     if not llm.is_configured(persona.key):
         return _mock_analysis(persona, question)
 
@@ -113,12 +116,15 @@ async def analyze(persona: Persona, question: str, background: str, context_case
         focus=persona.focus,
         knowledge=knowledge or "（本次未检索到相关知识库条目）",
     )
-    return await llm.chat(
-        persona.key,
-        system,
-        _user_prompt(question, background, context_cases),
-        temperature=0.7,
-    )
+    try:
+        return await llm.chat(
+            persona.key,
+            system,
+            _user_prompt(question, background, context_cases),
+            temperature=0.7,
+        )
+    except Exception:
+        return _mock_analysis(persona, question)
 
 
 async def debate_reply(
@@ -146,9 +152,12 @@ async def debate_reply(
         f"【决策问题】{question}\n\n【你的初议】\n{my_opinion}\n\n"
         f"【同僚之议】\n{others_txt}\n\n请逐条回应。"
     )
-    return await llm.chat(
-        persona.key,
-        system,
-        user,
-        temperature=0.7,
-    )
+    try:
+        return await llm.chat(
+            persona.key,
+            system,
+            user,
+            temperature=0.7,
+        )
+    except Exception:
+        return _mock_debate_reply(persona, question, my_opinion, others)
