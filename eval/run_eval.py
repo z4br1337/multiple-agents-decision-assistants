@@ -43,11 +43,29 @@ async def run(cases_dir: str):
     identified_total = 0
     false_alarm = 0
     hallucination_count = 0
+    expert_total = 0
+    expert_hit = 0
+    expert_redline_total = 0
+    expert_redline_hit = 0
     rows = []
 
     for f in files:
         data = json.loads(Path(f).read_text(encoding="utf-8"))
         exp = data.get("expected", {})
+        case_id = data.get("id")
+
+        # 专家标注（若存在）
+        expert = None
+        p = Path("eval/experts") / f"{case_id}.json"
+        if p.is_file():
+            try:
+                expert = json.loads(p.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                expert = None
+        expert_points = (expert or {}).get("risk_points", []) or []
+        expert_redline = (expert or {}).get("redline", []) or []
+        expert_total += len(expert_points)
+        expert_redline_total += len(expert_redline)
         t0 = time.time()
         state = await run_analysis(
             job=data["job"], contract=data.get("contract", ""),
@@ -79,6 +97,12 @@ async def run(cases_dir: str):
         red_hit = sum(1 for r in exp_red if r in veto_text or r in text)
         total_redline_hit += red_hit
 
+        # 与专家独立标注的一致率（近似：子串命中）
+        if expert_points:
+            expert_hit += sum(1 for ep in expert_points if ep in text)
+        if expert_redline:
+            expert_redline_hit += sum(1 for er in expert_redline if er in veto_text or er in text)
+
         coverage_ok = len(state.get("opinions", [])) == 4 and bool(state.get("advice"))
         rows.append({
             "case": data.get("id"), "verdict": state.get("verdict"),
@@ -99,6 +123,8 @@ async def run(cases_dir: str):
     print("\n===== 汇总指标 =====")
     print(f"risk_recall        = {risk_recall:.2f}  (主指标)")
     print(f"redline_recall     = {redline_recall:.2f}  (红线召回，单独统计)")
+    print(f"expert_agreement   = {expert_hit/expert_total:.2f}  (专家风险点命中率)" if expert_total else "expert_agreement   = N/A (无专家标注)")
+    print(f"expert_redline     = {expert_redline_hit/expert_redline_total:.2f}  (专家红线命中率)" if expert_redline_total else "expert_redline     = N/A (无专家红线)")
     print(f"false_alarm_rate   = {fa_rate:.2f}")
     print(f"coverage_rate      = {sum(1 for r in rows if r['coverage'])}/{len(rows)}")
     print(f"p50_latency        = {p50:.2f}s")
@@ -109,5 +135,10 @@ async def run(cases_dir: str):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--cases", default="eval/cases")
+    ap.add_argument("--mock", action="store_true", help="强制 Mock（不调用外部模型），用于快速验证指标与专家一致率")
     args = ap.parse_args()
+    if args.mock:
+        import app.llm as _llm_mod
+
+        _llm_mod.llm.is_configured = lambda key: False
     asyncio.run(run(args.cases))
