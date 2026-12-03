@@ -101,6 +101,16 @@ function showPage(page) {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
+/* ---------- Hero 首屏 → 工作台 ---------- */
+window.enterWork = function (page) {
+  const hero = $("hero-landing");
+  if (hero) hero.classList.add("hidden");
+  const shell = document.querySelector(".app-shell");
+  if (shell) shell.classList.remove("hidden");
+  showPage(page || "input");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+};
+
 /* ---------- 健康检查 ---------- */
 async function loadHealth() {
   try {
