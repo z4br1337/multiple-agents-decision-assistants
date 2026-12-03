@@ -1,0 +1,4 @@
+city,position,percentile,monthly_salary_min,monthly_salary_max,year,source,口径
+深圳,运营培训生,p50,9000,13000,2025,前程无忧/BOSS直聘抽样,税前月薪，不含年终奖
+深圳,产品经理,p50,15000,22000,2025,前程无忧/BOSS直聘抽样,税前月薪
+北京,运营培训生,p50,10000,14000,2025,前程无忧/BOSS直聘抽样,税前月薪

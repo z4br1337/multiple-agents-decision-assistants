@@ -11,13 +11,15 @@ from .auth import (
     verify_password,
 )
 from .config import settings
-from .graph import run_decision
+from .datasvc import lookup
+from .graph import run_analysis
 from .memory import store
 from .schemas import (
-    DecisionCreate,
-    DecisionOut,
+    AnalysisCreate,
+    AnalysisOut,
+    AnswersCreate,
+    ChoiceCreate,
     LoginRequest,
-    PreferenceCreate,
     RegisterRequest,
     RulingCreate,
     UserOut,
@@ -32,15 +34,15 @@ _USERNAME_RE = re.compile(r"^[a-zA-Z0-9_\u4e00-\u9fa5]{3,32}$")
 @router.get("/health")
 def health():
     agents = {}
-    for key in ("compliance", "feasibility", "risk", "impact", "chief"):
+    for key in ("job", "comp", "compliance", "stability", "chief"):
         cfg = settings.agent_config(key)
-        agents[key] = {
-            "configured": cfg.configured,
-            "model": cfg.model if cfg.configured else None,
-        }
+        agents[key] = {"configured": cfg.configured, "model": cfg.model if cfg.configured else None}
     return {
         "mode": "mock" if settings.use_mock else "live",
         "debate_rounds": settings.debate_rounds,
+        "stability_web_enabled": settings.stability_web_enabled,
+        "web_timeout_sec": settings.web_timeout_sec,
+        "web_max_queries": settings.web_max_queries,
         "agents": agents,
     }
 
@@ -82,64 +84,94 @@ def me(username: str = Depends(current_user)):
     return UserOut(username=username)
 
 
-# ---------- 决策（按用户隔离） ----------
-@router.post("/decisions", response_model=DecisionOut)
-async def create_decision(body: DecisionCreate, username: str = Depends(current_user)):
+# ---------- 分析（按用户隔离） ----------
+@router.post("/analyses", response_model=AnalysisOut)
+async def create_analysis(body: AnalysisCreate, username: str = Depends(current_user)):
     try:
-        state = await run_decision(
-            body.question, body.background, enable_debate=body.enable_debate, user_id=username
+        state = await run_analysis(
+            job=body.job,
+            contract=body.contract,
+            company_hint=body.company_hint,
+            constraints=body.constraints,
+            enable_debate=body.enable_debate,
+            user_id=username,
         )
     except Exception as exc:  # noqa: BLE001
-        raise HTTPException(status_code=502, detail=f"决策辅助失败：{exc}")
-    return DecisionOut(
-        id=state["decision_id"],
-        question=state["question"],
-        background=state.get("background", ""),
+        raise HTTPException(status_code=502, detail=f"分析生成失败：{exc}")
+    return AnalysisOut(
+        id=state["analysis_id"],
+        job=state["job"],
+        contract=state.get("contract", ""),
+        company_hint=state.get("company_hint", ""),
+        constraints=state.get("constraints", ""),
         status="pending",
+        verdict=state["verdict"],
+        veto_flags=state.get("veto_flags", []),
+        risk_levels=state.get("risk_levels", {}),
+        questions=state.get("questions", []),
         opinions=state["opinions"],
         debate=state["debate"],
         advice=state["advice"],
+        evidence_chain=state.get("evidence_chain", []),
+        data_gaps=state.get("data_gaps", []),
+        external_facts=state.get("external_facts", {}),
         context_cases=state.get("context_cases", []),
         ruling=None,
+        choice_key=None,
+        choice_name=None,
         created_at=state["created_at"],
     )
 
 
-@router.get("/decisions", response_model=list[DecisionOut])
-def list_decisions(username: str = Depends(current_user)):
-    rows = store.list_decisions(username)
-    return [_row_to_out(store.get_decision(row["id"])) for row in rows]
+@router.get("/analyses", response_model=list[AnalysisOut])
+def list_analyses(username: str = Depends(current_user)):
+    rows = store.list_analyses(username)
+    return [_row_to_out(store.get_analysis(row["id"])) for row in rows]
 
 
-@router.get("/decisions/{decision_id}", response_model=DecisionOut)
-def get_decision(decision_id: str, username: str = Depends(current_user)):
-    row = store.get_decision(decision_id)
+@router.get("/analyses/{analysis_id}", response_model=AnalysisOut)
+def get_analysis(analysis_id: str, username: str = Depends(current_user)):
+    row = store.get_analysis(analysis_id)
     if not row or row.get("user_id") != username:
-        raise HTTPException(status_code=404, detail="决策单不存在")
+        raise HTTPException(status_code=404, detail="分析记录不存在")
     return _row_to_out(row)
 
 
-@router.post("/decisions/{decision_id}/ruling", response_model=DecisionOut)
-def rule_decision(decision_id: str, body: RulingCreate, username: str = Depends(current_user)):
-    row = store.get_decision(decision_id)
+@router.post("/analyses/{analysis_id}/ruling", response_model=AnalysisOut)
+def rule_analysis(analysis_id: str, body: RulingCreate, username: str = Depends(current_user)):
+    row = store.get_analysis(analysis_id)
     if not row or row.get("user_id") != username:
-        raise HTTPException(status_code=404, detail="决策单不存在")
+        raise HTTPException(status_code=404, detail="分析记录不存在")
     if row["status"] == "ruled":
-        raise HTTPException(status_code=409, detail="此决策已有裁决，无需重复提交")
-    store.update_ruling(decision_id, body.conclusion, body.comment)
-    return _row_to_out(store.get_decision(decision_id))
+        raise HTTPException(status_code=409, detail="此记录已有批红，无需重复提交")
+    store.update_ruling(analysis_id, body.conclusion, body.comment)
+    return _row_to_out(store.get_analysis(analysis_id))
 
 
-@router.post("/decisions/{decision_id}/preference", response_model=DecisionOut)
-def choose_preference(decision_id: str, body: PreferenceCreate, username: str = Depends(current_user)):
-    row = store.get_decision(decision_id)
+@router.post("/analyses/{analysis_id}/choice", response_model=AnalysisOut)
+def choose_plan(analysis_id: str, body: ChoiceCreate, username: str = Depends(current_user)):
+    row = store.get_analysis(analysis_id)
     if not row or row.get("user_id") != username:
-        raise HTTPException(status_code=404, detail="决策单不存在")
-    store.save_preference(username, decision_id, body.plan_key, body.plan_name)
-    return _row_to_out(store.get_decision(decision_id))
+        raise HTTPException(status_code=404, detail="分析记录不存在")
+    store.save_choice(username, analysis_id, body.choice_key, body.choice_name)
+    return _row_to_out(store.get_analysis(analysis_id))
 
 
-def _row_to_out(row: dict) -> DecisionOut:
+@router.post("/analyses/{analysis_id}/answers", response_model=AnalysisOut)
+def save_answers(analysis_id: str, body: AnswersCreate, username: str = Depends(current_user)):
+    row = store.get_analysis(analysis_id)
+    if not row or row.get("user_id") != username:
+        raise HTTPException(status_code=404, detail="分析记录不存在")
+    store.save_answers(analysis_id, body.answers)
+    return _row_to_out(store.get_analysis(analysis_id))
+
+
+@router.get("/companies/lookup")
+def companies_lookup(company: str = "", username: str = Depends(current_user)):
+    return lookup(company)
+
+
+def _row_to_out(row: dict) -> AnalysisOut:
     transcript = json_loads(row["transcript"])
     ruling = None
     if row["status"] == "ruled":
@@ -148,18 +180,27 @@ def _row_to_out(row: dict) -> DecisionOut:
             "comment": row["ruling_comment"] or "",
             "ruled_at": row["ruled_at"],
         }
-    return DecisionOut(
+    return AnalysisOut(
         id=row["id"],
-        question=row["question"],
-        background=row["background"] or "",
+        job=row.get("job") or row.get("question", ""),
+        contract=row.get("contract") or row.get("background", ""),
+        company_hint=row.get("company_hint", ""),
+        constraints=row.get("constraints", ""),
         status=row["status"],
+        verdict=transcript.get("verdict", row.get("verdict") or ""),
+        veto_flags=transcript.get("veto_flags", []),
+        risk_levels=transcript.get("risk_levels", {}),
+        questions=transcript.get("questions", []),
         opinions=transcript.get("opinions", []),
         debate=transcript.get("debate", []),
         advice=transcript.get("advice"),
+        evidence_chain=transcript.get("evidence_chain", []),
+        data_gaps=transcript.get("data_gaps", []),
+        external_facts=transcript.get("external_facts", {}),
         context_cases=transcript.get("context_cases", []),
         ruling=ruling,
-        chosen_plan=row.get("chosen_plan_key"),
-        chosen_plan_name=row.get("chosen_plan_name"),
+        choice_key=row.get("choice_key"),
+        choice_name=row.get("choice_name"),
         created_at=row["created_at"],
     )
 

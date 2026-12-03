@@ -8,7 +8,6 @@ load_dotenv()
 
 @dataclass(frozen=True)
 class AgentLLMConfig:
-    """Agent 的独立大模型配置。"""
     api_key: str
     base_url: str
     model: str
@@ -20,44 +19,62 @@ class AgentLLMConfig:
 
 @dataclass(frozen=True)
 class Settings:
-    # 全局默认（兜底）：若某个 Agent 未单独配置，则回退到此处
+    # 全局兜底（各 Agent 未单独配置时回退）
     llm_api_key: str = os.getenv("LLM_API_KEY", "")
     llm_base_url: str = os.getenv("LLM_BASE_URL", "https://api.deepseek.com/v1")
     llm_model: str = os.getenv("LLM_MODEL", "deepseek-chat")
 
-    # 四个分析师 + 决策汇总独立配置（可选；留空则回退到全局默认）
+    # 各智能体独立配置（KEY: JOB / COMP / COMPLIANCE / STABILITY / CHIEF）
+    agent_job: AgentLLMConfig = field(init=False)
+    agent_comp: AgentLLMConfig = field(init=False)
     agent_compliance: AgentLLMConfig = field(init=False)
-    agent_feasibility: AgentLLMConfig = field(init=False)
-    agent_risk: AgentLLMConfig = field(init=False)
-    agent_impact: AgentLLMConfig = field(init=False)
+    agent_stability: AgentLLMConfig = field(init=False)
     agent_chief: AgentLLMConfig = field(init=False)
 
+    # 质询轮数；0 表示跳过交叉质询，直接汇总
     debate_rounds: int = int(os.getenv("DEBATE_ROUNDS", "1"))
+    # 单模型调用硬超时（秒），超时即降级 Mock 或标注缺失
+    llm_timeout_sec: float = float(os.getenv("LLM_TIMEOUT_SEC", "15"))
     max_tokens: int = int(os.getenv("LLM_MAX_TOKENS", "1500"))
+    agent_parallel: bool = os.getenv("AGENT_PARALLEL", "true").lower() not in ("0", "false", "no")
+
+    # 组织稳定智能体外部检索（唯一具备联网能力的角色）
+    stability_web_enabled: bool = os.getenv("STABILITY_WEB_ENABLED", "true").lower() not in ("0", "false", "no")
+    web_timeout_sec: int = int(os.getenv("WEB_TIMEOUT_SEC", "8"))
+    web_max_queries: int = int(os.getenv("WEB_MAX_QUERIES", "3"))
+    cache_ttl_days: int = int(os.getenv("CACHE_TTL_DAYS", "30"))
+
     db_path: str = os.getenv("DB_PATH", "data/cabinet.db")
     knowledge_dir: str = os.getenv("KNOWLEDGE_DIR", "knowledge")
+    company_cache_dir: str = os.getenv("COMPANY_CACHE_DIR", "data/company_cache")
 
     def __post_init__(self) -> None:
-        # 使用 object.__setattr__ 因为 dataclass 是 frozen 的
         defaults = {
+            "job": self._fallback(),
+            "comp": self._fallback(),
             "compliance": self._fallback(),
-            "feasibility": self._fallback(),
-            "risk": self._fallback(),
-            "impact": self._fallback(),
+            "stability": self._fallback(),
             "chief": self._fallback(),
         }
-        for key in defaults:
+        mapping = {
+            "job": "JOB",
+            "comp": "COMP",
+            "compliance": "COMPLIANCE",
+            "stability": "STABILITY",
+            "chief": "CHIEF",
+        }
+        for key, env_key in mapping.items():
             cfg = defaults[key]
-            env_key = key.upper()
-            api_key = os.getenv(f"AGENT_{env_key}_API_KEY", cfg.api_key)
-            base_url = os.getenv(f"AGENT_{env_key}_BASE_URL", cfg.base_url)
-            model = os.getenv(f"AGENT_{env_key}_MODEL", cfg.model)
-            defaults[key] = AgentLLMConfig(api_key=api_key, base_url=base_url, model=model)
+            defaults[key] = AgentLLMConfig(
+                api_key=os.getenv(f"AGENT_{env_key}_API_KEY", cfg.api_key),
+                base_url=os.getenv(f"AGENT_{env_key}_BASE_URL", cfg.base_url),
+                model=os.getenv(f"AGENT_{env_key}_MODEL", cfg.model),
+            )
 
+        object.__setattr__(self, "agent_job", defaults["job"])
+        object.__setattr__(self, "agent_comp", defaults["comp"])
         object.__setattr__(self, "agent_compliance", defaults["compliance"])
-        object.__setattr__(self, "agent_feasibility", defaults["feasibility"])
-        object.__setattr__(self, "agent_risk", defaults["risk"])
-        object.__setattr__(self, "agent_impact", defaults["impact"])
+        object.__setattr__(self, "agent_stability", defaults["stability"])
         object.__setattr__(self, "agent_chief", defaults["chief"])
 
     def _fallback(self) -> AgentLLMConfig:
@@ -68,28 +85,30 @@ class Settings:
         )
 
     def agent_config(self, agent_key: str) -> AgentLLMConfig:
-        """按 agent key 返回对应的 LLM 配置。"""
         return {
+            "job": self.agent_job,
+            "comp": self.agent_comp,
             "compliance": self.agent_compliance,
-            "feasibility": self.agent_feasibility,
-            "risk": self.agent_risk,
-            "impact": self.agent_impact,
+            "stability": self.agent_stability,
             "chief": self.agent_chief,
         }[agent_key]
 
     @property
     def use_mock(self) -> bool:
-        """所有 Agent 均未配置 API Key 时进入演示模式（Mock）。"""
         return all(
             not cfg.configured
             for cfg in (
+                self.agent_job,
+                self.agent_comp,
                 self.agent_compliance,
-                self.agent_feasibility,
-                self.agent_risk,
-                self.agent_impact,
+                self.agent_stability,
                 self.agent_chief,
             )
         )
+
+    @property
+    def agent_keys(self) -> list[str]:
+        return ["job", "comp", "compliance", "stability"]
 
 
 settings = Settings()

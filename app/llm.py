@@ -7,7 +7,7 @@ from .config import settings
 
 # 单次大模型请求的硬超时（秒）。避免某家模型服务端 stall 不返回，
 # 拖垮整个多 Agent 生成流程。
-LLM_REQUEST_TIMEOUT = float(os.getenv("LLM_REQUEST_TIMEOUT", "15"))
+LLM_REQUEST_TIMEOUT = float(settings.llm_timeout_sec)
 
 
 class _LLMClient:

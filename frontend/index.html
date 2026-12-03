@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Agent决策辅助平台 · 多Agent决策辅助系统</title>
-<link rel="stylesheet" href="/static/styles.css?v=5" />
-<link rel="stylesheet" href="/static/css/hero-start.css?v=5" />
+<title>入职内阁 · 面向高校毕业生的入职前决策辅助系统</title>
+<link rel="stylesheet" href="/static/styles.css?v=6" />
+<link rel="stylesheet" href="/static/css/hero-start.css?v=6" />
 <!-- 图标库：异步加载，不阻塞页面核心脚本（国内网络下 unpkg 偶发慢） -->
 <script async src="https://unpkg.com/@phosphor-icons/web"></script>
 </head>
@@ -55,7 +55,7 @@
       <div class="login-visual-cards">
         <div class="login-fact">
           <span class="ph ph-users-three"></span>
-          <div><strong>四位分析师</strong><p>合规、经营、风险、财政影响，多角度独立推演</p></div>
+          <div><strong>四位分析师</strong><p>岗位与发展、薪酬与成本、权益与合规、组织与稳定，多角度独立票拟</p></div>
         </div>
         <div class="login-fact">
           <span class="ph ph-shield-check"></span>
@@ -101,8 +101,8 @@
 <header class="site-header">
   <div class="seal">平台</div>
   <div class="title-block">
-    <h1>Agent决策辅助平台</h1>
-    <p class="subtitle">多 Agent 决策辅助平台 · 分析参考，用户裁决</p>
+    <h1>入职内阁 · 入职前决策辅助</h1>
+    <p class="subtitle">站在劳动者一侧：值不值得去、哪里有坑、入职前必须追问什么</p>
   </div>
   <span id="mode-badge" class="badge">演示模式</span>
   <div class="user-box">
@@ -114,60 +114,61 @@
 <div class="app-shell">
   <nav class="sidebar">
     <div class="nav-brand">
-      <span class="ph ph-building-government"></span>
-      Agent决策辅助平台
+      <span class="ph ph-briefcase"></span>
+      入职内阁
     </div>
     <ul class="nav-list">
-      <li><button class="nav-item active" data-page="input" title="新建决策"><span class="ph ph-document-text nav-icon"></span> <span class="nav-label">新建决策</span></button></li>
-      <li><button class="nav-item" data-page="answer" title="生成分析"><span class="ph ph-layers nav-icon"></span> <span class="nav-label">生成分析</span></button></li>
-      <li><button class="nav-item" data-page="history" title="历史决策"><span class="ph ph-history nav-icon"></span> <span class="nav-label">历史决策</span></button></li>
+      <li><button class="nav-item active" data-page="input" title="新建分析"><span class="ph ph-document-text nav-icon"></span> <span class="nav-label">新建分析</span></button></li>
+      <li><button class="nav-item" data-page="answer" title="分析结果"><span class="ph ph-layers nav-icon"></span> <span class="nav-label">分析结果</span></button></li>
+      <li><button class="nav-item" data-page="history" title="历史分析"><span class="ph ph-history nav-icon"></span> <span class="nav-label">历史分析</span></button></li>
     </ul>
     <div class="nav-divider"></div>
-    <div class="nav-hint">平台仅供参考，建议之外无独立决策之权，最终裁决归于用户。</div>
+    <div class="nav-hint">平台只票拟、不批红：全部输出为风险提示与决策依据，不构成法律意见，是否入职由您本人决定。</div>
   </nav>
 
   <main class="content">
     <!-- 分页 1：新建决策 -->
     <section class="page" id="page-input">
-      <div class="decision-hero">
-        <header class="decision-head">
-          <span class="decision-eyebrow" id="status-pill">待输入</span>
-          <h1 class="decision-title">发起一次新的决策</h1>
-          <p class="decision-sub">四个分析师将从合规、经营、风险、财政影响四个角度独立推演，讨论后汇总为建议，最终由您裁决。</p>
-        </header>
-
-        <div class="decision-card">
-          <label class="decision-main" for="question">
-            <textarea id="question" rows="5" placeholder="描述您要决策的问题，例如：是否值得投入约 20 万元升级门店堂食与外卖形象，以应对周边竞争？"></textarea>
-          </label>
-          <div class="decision-toolbar">
-            <label class="decision-bg-field" for="background">
-              <span class="ph ph-note-pencil"></span>
-              <textarea id="background" rows="1" placeholder="补充背景资料（选填，供分析师参考）"></textarea>
-            </label>
-            <button id="submit-btn" class="btn-primary decision-submit"><span class="ph ph-paper-plane-tilt"></span> 提交决策</button>
-          </div>
-        </div>
-
-        <div class="decision-foot">
-          <label class="decision-chip" for="enable-debate">
-            <input type="checkbox" id="enable-debate" checked />
-            <span>本次开启 Agent 讨论</span>
-          </label>
-        </div>
-        <p id="error-msg" class="error decision-error hidden"></p>
+      <div class="panel-head">
+        <h2>发起一次入职分析</h2>
+        <span class="badge" id="status-pill">待输入</span>
       </div>
+      <form id="analysis-form" class="build-form">
+        <label class="field">
+          <span class="label">岗位 JD <span class="req">*</span></span>
+          <textarea id="job" rows="8" placeholder="粘贴招聘原文，保留原始表述，例如：海外运营培训生，负责店铺运营与客服回复……"></textarea>
+        </label>
+        <label class="field">
+          <span class="label">offer / 合同条款（选填）</span>
+          <textarea id="contract" rows="5" placeholder="薪资结构、合同期限、试用期、违约金、竞业条款、工作地点等"></textarea>
+        </label>
+        <label class="field field-inline">
+          <span class="label">企业线索（选填）</span>
+          <input id="company_hint" type="text" placeholder="公司全称、统一社会信用代码、工作地点" />
+        </label>
+        <label class="field">
+          <span class="label">个人约束与偏好（选填）</span>
+          <textarea id="constraints" rows="4" placeholder="专业、期望城市、可接受薪资下限、家庭与落户约束、备选 offer"></textarea>
+        </label>
+        <label class="field field-check" for="enable-debate">
+          <input type="checkbox" id="enable-debate" checked />
+          <span>开启交叉质询（四方智能体互相质询，默认开启）</span>
+        </label>
+        <button type="submit" id="submit-btn" class="btn-primary analysis-submit"><span class="ph ph-paper-plane-tilt"></span> 提交分析</button>
+        <p id="error-msg" class="error analysis-error hidden"></p>
+      </form>
+      <p class="hint">提交后，四位智能体并行票拟，经外部核实与交叉质询，汇总为三档结论与追问清单，最终由您本人批红。平台只票拟、不批红，不构成法律意见。</p>
     </section>
 
-    <!-- 分页 2：生成分析 -->
+    <!-- 分页 2：分析结果 -->
     <section class="page hidden" id="page-answer">
       <div class="answer-topbar">
-        <button id="back-to-input" class="btn-ghost">&lt; 返回新建决策</button>
+        <button id="back-to-input" class="btn-ghost">&lt; 返回新建分析</button>
       </div>
       <div id="answer-loading" class="answer-loading hidden">
         <div class="gen-progress">
           <div class="gen-progress-head">
-            <span class="gen-status-text"><span class="gen-live-dot"></span><span id="gen-status-label">决策生成中</span></span>
+            <span class="gen-status-text"><span class="gen-live-dot"></span><span id="gen-status-label">分析生成中</span></span>
             <span class="gen-percent" id="gen-percent">0%</span>
           </div>
           <div class="gen-bar"><div id="gen-bar-fill" class="gen-bar-fill"></div></div>
@@ -177,7 +178,7 @@
         <div id="gen-console" class="gen-console">
           <div class="gen-console-bar">
             <span class="gen-console-dots"><i></i><i></i><i></i></span>
-            <span class="gen-console-title">Agent 思考工作台 · thinking console</span>
+            <span class="gen-console-title">智能体思考工作台 · thinking console</span>
             <span class="gen-console-status" id="gen-console-status">运行中</span>
           </div>
           <div class="gen-console-body" id="gen-console-log"></div>
@@ -186,85 +187,145 @@
 
       <div id="answer-result">
         <div id="result-header"></div>
-        <div id="context-box" class="context-box hidden"></div>
 
-        <section class="answer-block plans-block">
+        <div id="verdict-banner" class="verdict-banner"></div>
+        <div id="veto-warning" class="veto-warning hidden">
+          <span class="ph ph-shield-alert"></span> 存在合规红线 / 封驳项，结论不得为“建议入职”，请以红线项为准。
+        </div>
+        <div id="risk-chips" class="risk-chips"></div>
+
+        <section id="questions-block" class="answer-block questions-block hidden">
           <div class="block-head">
-            <h2><span class="ph ph-scales"></span> 三套备选方案</h2>
-            <span class="block-hint">汇总 AI 依不同偏向生成 · 选择其一将记录您的偏好，平台由此更懂您</span>
+            <h2><span class="ph ph-question"></span> 入职前必须追问</h2>
+            <span class="block-hint">按重要性排序，每条标注“问谁 / 为什么问 / 答得不合格意味着什么”</span>
           </div>
-          <div id="plans" class="plans-grid"></div>
+          <ol id="questions-list"></ol>
         </section>
 
-        <section class="answer-block">
+        <section class="answer-block opinions-block">
           <div class="block-head">
-            <h2><span class="ph ph-user-group"></span> 四位分析师意见</h2>
-            <span class="block-hint">点击卡片展开详细回答</span>
+            <h2><span class="ph ph-user-group"></span> 四位智能体票拟</h2>
+            <span class="block-hint">点击卡片展开详细回答；置信度由智能体自评</span>
           </div>
           <div id="opinions" class="opinion-grid"></div>
         </section>
 
         <section class="answer-block debate-block collapsed">
           <div class="block-head">
-            <h2><span class="ph ph-comment-dots"></span> 讨论辩论</h2>
+            <h2><span class="ph ph-comment-dots"></span> 交叉质询</h2>
             <button type="button" class="block-toggle" data-target="debate">查看详情</button>
           </div>
           <div id="debate" class="debate-list collapsible"></div>
         </section>
 
+        <section class="answer-block advice-block">
+          <div class="block-head">
+            <h2><span class="ph ph-file-text"></span> 决策汇总</h2>
+          </div>
+          <div id="advice"></div>
+        </section>
+
+        <section class="answer-block evidence-block">
+          <div class="block-head">
+            <h2><span class="ph ph-link"></span> 证据链与信息缺口</h2>
+          </div>
+          <div id="evidence" class="evidence-list"></div>
+          <div id="gaps" class="gaps-list"></div>
+          <div id="external-facts" class="external-facts"></div>
+        </section>
+
+        <section class="answer-block plans-block">
+          <div class="block-head">
+            <h2><span class="ph ph-scales"></span> 三种处置策略</h2>
+            <span class="block-hint">选择其一将记录您的处置偏好，仅影响排序与措辞，不影响风险等级与红线判定</span>
+          </div>
+          <div id="plans" class="plans-grid"></div>
+        </section>
+
         <section class="answer-block ruling-block">
           <div class="block-head">
-            <h2><span class="ph ph-gavel"></span> 裁决意见</h2>
+            <h2><span class="ph ph-gavel"></span> 用户批红</h2>
+            <span class="block-hint">系统只记录，不评判；最终是否入职由您决定</span>
           </div>
           <div id="ruling"></div>
+          <div id="answers-block" class="ruling-form hidden">
+            <label class="label">追问答复回填（可选）</label>
+            <textarea id="answer-answers" rows="3" placeholder="将 HR / 企业对追问清单的答复逐条粘贴于此，可发起一次增量复核"></textarea>
+            <button type="button" id="submit-answers" class="btn-primary analysis-submit" style="margin-top:10px;">提交答复并复核</button>
+          </div>
         </section>
       </div>
     </section>
 
-    <!-- 分页 3：历史决策 -->
+    <!-- 分页 3：历史分析 -->
     <section class="page hidden" id="page-history">
       <div class="panel-head">
-        <h2>历史决策</h2>
+        <h2>历史分析</h2>
         <button id="refresh-history" class="btn-ghost"><span class="ph ph-refresh nav-icon" style="margin-right:6px;"></span>刷新</button>
       </div>
-      <p class="hint">点击任一决策可查看完整讨论记录与裁决。</p>
+      <p class="hint">点击任一记录可查看完整票拟、汇总与批红。</p>
       <ul id="history-list" class="history-list"></ul>
     </section>
 
-    <!-- 分页 4：历史决策详情（独立于生成分析，互不影响） -->
+    <!-- 分页 4：历史分析详情（独立于生成分析，互不影响） -->
     <section class="page hidden" id="page-history-detail">
       <div class="answer-topbar">
         <button id="back-to-history" class="btn-ghost">&lt; 返回历史列表</button>
       </div>
       <div id="hist-result-header"></div>
-      <div id="hist-context-box" class="context-box hidden"></div>
+      <div id="hist-verdict-banner" class="verdict-banner"></div>
+      <div id="hist-veto-warning" class="veto-warning hidden">
+        <span class="ph ph-shield-alert"></span> 存在合规红线 / 封驳项，结论不得为“建议入职”。
+      </div>
+      <div id="hist-risk-chips" class="risk-chips"></div>
 
-      <section class="answer-block plans-block">
+      <section class="answer-block questions-block hidden">
         <div class="block-head">
-          <h2><span class="ph ph-scales"></span> 三套备选方案</h2>
-          <span class="block-hint">汇总 AI 依不同偏向生成 · 选择其一记录偏好</span>
+          <h2><span class="ph ph-question"></span> 入职前必须追问</h2>
         </div>
-        <div id="hist-plans" class="plans-grid"></div>
+        <ol id="hist-questions-list"></ol>
       </section>
 
-      <section class="answer-block">
+      <section class="answer-block opinions-block">
         <div class="block-head">
-          <h2><span class="ph ph-user-group"></span> 四位分析师意见</h2>
+          <h2><span class="ph ph-user-group"></span> 四位智能体票拟</h2>
         </div>
         <div id="hist-opinions" class="opinion-grid"></div>
       </section>
 
       <section class="answer-block debate-block collapsed">
         <div class="block-head">
-          <h2><span class="ph ph-comment-dots"></span> 讨论辩论</h2>
+          <h2><span class="ph ph-comment-dots"></span> 交叉质询</h2>
           <button type="button" class="block-toggle" data-target="hist-debate">查看详情</button>
         </div>
         <div id="hist-debate" class="debate-list collapsible"></div>
       </section>
 
+      <section class="answer-block advice-block">
+        <div class="block-head">
+          <h2><span class="ph ph-file-text"></span> 决策汇总</h2>
+        </div>
+        <div id="hist-advice"></div>
+      </section>
+
+      <section class="answer-block evidence-block">
+        <div class="block-head">
+          <h2><span class="ph ph-link"></span> 证据链与信息缺口</h2>
+        </div>
+        <div id="hist-evidence" class="evidence-list"></div>
+        <div id="hist-gaps" class="gaps-list"></div>
+      </section>
+
+      <section class="answer-block plans-block">
+        <div class="block-head">
+          <h2><span class="ph ph-scales"></span> 三种处置策略</h2>
+        </div>
+        <div id="hist-plans" class="plans-grid"></div>
+      </section>
+
       <section class="answer-block ruling-block">
         <div class="block-head">
-          <h2><span class="ph ph-gavel"></span> 裁决意见</h2>
+          <h2><span class="ph ph-gavel"></span> 用户批红</h2>
         </div>
         <div id="hist-ruling"></div>
       </section>
@@ -277,6 +338,6 @@
 <script defer src="/static/js/hero-typewriter.js?v=2"></script>
 <script defer src="/static/js/hero-pills.js?v=2"></script>
 <script defer src="/static/js/hero-nav.js?v=2"></script>
-<script src="/static/app.js?v=4"></script>
+<script src="/static/app.js?v=5"></script>
 </body>
 </html>

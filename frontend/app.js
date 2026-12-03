@@ -3,6 +3,7 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
 }[c]));
+const escAttr = (s) => String(s).replace(/'/g, "&#39;");
 
 let currentId = null;
 
@@ -10,7 +11,8 @@ let currentId = null;
 function showPage(page) {
   document.querySelectorAll(".page").forEach(el => el.classList.add("hidden"));
   document.querySelectorAll(".nav-item").forEach(el => el.classList.remove("active"));
-  $(`page-${page}`).classList.remove("hidden");
+  const target = $(`page-${page}`);
+  if (target) target.classList.remove("hidden");
   const active = document.querySelector(`.nav-item[data-page="${page}"]`);
   if (active) active.classList.add("active");
   window.scrollTo({ top: 0, behavior: "smooth" });
@@ -22,12 +24,7 @@ async function loadHealth() {
     const r = await fetch(`${BASE}/api/health`);
     const h = await r.json();
     const badge = $("mode-badge");
-    if (h.mode === "mock") {
-      badge.textContent = "演示模式（未配置大模型 API Key）";
-    } else {
-      badge.textContent = `实模型：${h.model || "default"}`;
-    }
-    // 状态药丸（呈递页）
+    if (badge) badge.textContent = h.mode === "mock" ? "演示模式（未配置大模型 API Key）" : "实模型模式";
     const pill = $("status-pill");
     if (pill) pill.textContent = h.mode === "mock" ? "演示模式" : "实模型";
   } catch (_) { /* 服务未启动时忽略 */ }
@@ -36,44 +33,42 @@ async function loadHealth() {
 /* ---------- 工具 ---------- */
 function showError(msg) {
   const el = $("error-msg");
+  if (!el) return;
   el.textContent = msg;
-  el.classList.remove("hidden");
+  el.classList.toggle("hidden", !msg);
 }
 
-/* ---------- 呈递奏疏 ---------- */
+/* ---------- 生成进度 ---------- */
 const AGENT_LABELS = [
-  { name: "林分析师", angle: "合规与法务" },
-  { name: "沈分析师", angle: "经营与可行" },
-  { name: "赵分析师", angle: "经营风险" },
-  { name: "顾分析师", angle: "公司财政" },
+  { name: "岗位与发展", angle: "值不值得干" },
+  { name: "薪酬与成本", angle: "划不划算" },
+  { name: "权益与合规", angle: "有没有坑" },
+  { name: "组织与稳定", angle: "会不会塌" },
 ];
 let _genTimer = null;
 let _consoleTimer = null;
 
 function _genMilestones(enableDebate) {
   const base = [
-    { t: "检索", m: "检索历史案例库与知识库…" },
-    { t: "检索", m: "已命中若干相关历史裁决记录" },
-    { t: "分析", m: "林分析师 开始从合规与法务角度推演…" },
-    { t: "分析", m: "沈分析师 评估经营条件与资源投入…" },
-    { t: "分析", m: "赵分析师 推演经营风险与资金底线…" },
-    { t: "分析", m: "顾分析师 测算公司财政影响与成本收益…" },
-    { t: "分析", m: "四位分析师初议已成形" },
+    { t: "抽取", m: "结构化抽取 JD / 合同条款 / 企业线索…" },
+    { t: "取数", m: "数据获取层：缓存优先，核实企业公开信息…" },
+    { t: "票拟", m: "岗位与发展 · 从岗位真实性与成长空间推演…" },
+    { t: "票拟", m: "薪酬与成本 · 拆解现金结构与真实时薪…" },
+    { t: "票拟", m: "权益与合规 · 审查合同要件与用工形式…" },
+    { t: "票拟", m: "组织与稳定 · 评估企业存续与工作环境…" },
   ];
   const debate = enableDebate
     ? [
-        { t: "辩论", m: "讨论辩论 · 第 1 轮开始" },
-        { t: "辩论", m: "林分析师 回应同僚之议，坚持合规前置…" },
-        { t: "辩论", m: "沈分析师 就推进节奏提出修正意见…" },
-        { t: "辩论", m: "赵分析师 补充风险兜底与应急预案…" },
-        { t: "辩论", m: "顾分析师 强调现金流稳健与成本可控…" },
-        { t: "辩论", m: "四方分歧已梳理，进入汇总…" },
+        { t: "质询", m: "交叉质询 · 第 1 轮开始" },
+        { t: "质询", m: "权益与合规 质询 岗位与发展：发展性不能抵消用工形式风险…" },
+        { t: "质询", m: "薪酬与成本 回应：真实时薪与隐性成本需先厘清…" },
+        { t: "质询", m: "各方分歧已梳理，进入汇总…" },
       ]
-    : [{ t: "汇总", m: "本次跳过讨论辩论，直接汇总裁定…" }];
+    : [{ t: "汇总", m: "本次关闭交叉质询，直接进入汇总…" }];
   const synth = [
-    { t: "汇总", m: "决策汇总 · 提炼四方共识…" },
-    { t: "汇总", m: "梳理主要分歧焦点…" },
-    { t: "汇总", m: "形成综合建议与风险应对…" },
+    { t: "汇总", m: "覆盖校验 · 检查四类议题是否全部作答…" },
+    { t: "汇总", m: "生成三档结论、追问清单与证据链…" },
+    { t: "落库", m: "结果已持久化，准备呈现…" },
   ];
   return base.concat(debate, synth);
 }
@@ -106,10 +101,10 @@ function _startGenerating(enableDebate) {
       <div class="gen-agent-bar"><span></span></div>
     </div>`).join("");
 
-  const steps = ["检索历史案例", "四位分析师分析", enableDebate ? "讨论辩论" : "跳过辩论", "汇总决策建议"];
+  const steps = ["结构化抽取", "外部核实", "四路票拟", enableDebate ? "交叉质询" : "跳过质询", "汇总落库"];
   $("gen-steps").innerHTML = steps.map(s => `<div class="gen-step"><span class="gen-step-dot"></span>${esc(s)}</div>`).join("");
 
-  $("gen-status-label").textContent = "决策生成中";
+  $("gen-status-label").textContent = "分析生成中";
   $("gen-percent").textContent = "0%";
   $("gen-bar-fill").style.width = "0%";
 
@@ -127,14 +122,13 @@ function _startGenerating(enableDebate) {
     txs.forEach((tx, i) => {
       if (el >= i * 1.1 && tx.textContent !== "已完成") {
         cards[i].classList.add("thinking");
-        tx.textContent = "正在思考…";
+        tx.textContent = "正在分析…";
       }
     });
     const si = Math.min(steps.length - 1, Math.floor(el / 4));
     stepEls.forEach((s, i) => { s.classList.toggle("active", i === si); s.classList.toggle("done", i < si); });
   }, 250);
 
-  // 思考工作台：按里程碑逐步滚动呈现
   const log = $("gen-console-log");
   log.innerHTML = "";
   $("gen-console-status").textContent = "运行中";
@@ -142,14 +136,13 @@ function _startGenerating(enableDebate) {
   const milestones = _genMilestones(enableDebate);
   let idx = 0;
   if (_consoleTimer) clearInterval(_consoleTimer);
-  _appendConsole("系统", "已接收决策问题，启动多 Agent 协作…", "sys");
+  _appendConsole("系统", "已接收 offer 材料，启动入职内阁协作…", "sys");
   _consoleTimer = setInterval(() => {
     if (idx < milestones.length) {
       _appendConsole(milestones[idx].t, milestones[idx].m);
       idx++;
     } else {
-      // 里程碑已全部呈现但仍在等待模型：追加心跳，避免冷场
-      const hearts = ["仍在权衡各方利弊…", "继续深入推演边界情形…", "核对共识与分歧的措辞…", "打磨综合建议…"];
+      const hearts = ["仍在核实关键条款…", "继续交叉验证企业公开信息…", "核对红线与三档结论…", "打磨追问清单…"];
       _appendConsole("…", hearts[(idx - milestones.length) % hearts.length], "live");
       idx++;
     }
@@ -161,7 +154,7 @@ function _finishGenerating(success) {
   if (_consoleTimer) { clearInterval(_consoleTimer); _consoleTimer = null; }
   $("gen-percent").textContent = "100%";
   $("gen-bar-fill").style.width = "100%";
-  $("gen-status-label").textContent = success ? "决策生成成功" : "决策生成失败";
+  $("gen-status-label").textContent = success ? "分析生成成功" : "分析生成失败";
   document.querySelector(".gen-progress").classList.add(success ? "is-done" : "is-error");
   document.querySelectorAll(".gen-agent-card").forEach(c => {
     c.classList.remove("thinking");
@@ -172,34 +165,29 @@ function _finishGenerating(success) {
   document.querySelectorAll(".gen-step").forEach(s => { s.classList.remove("active"); s.classList.add("done"); });
   $("gen-console-status").textContent = success ? "已完成" : "异常终止";
   $("gen-console").classList.add(success ? "is-done" : "is-error");
-  _appendConsole(
-    success ? "完成" : "失败",
-    success ? "决策生成成功，正在呈现结果…" : "生成过程中出现异常。",
-    success ? "ok" : "err"
-  );
+  _appendConsole(success ? "完成" : "失败", success ? "分析生成成功，正在呈现结果…" : "生成过程中出现异常。", success ? "ok" : "err");
 }
 
-async function submitDecision() {
-  const question = $("question").value.trim();
-  const background = $("background").value.trim();
-  if (!question) {
-    showError("请先填写决策问题");
-    return;
-  }
+async function submitAnalysis() {
+  const job = $("job").value.trim();
+  if (!job) { showError("请先粘贴岗位描述"); return; }
+  const contract = $("contract").value.trim();
+  const company_hint = $("company_hint").value.trim();
+  const constraints = $("constraints").value.trim();
+  const enableDebate = $("enable-debate") ? $("enable-debate").checked : true;
+
   const btn = $("submit-btn");
   btn.disabled = true;
   showError("");
 
-  const enableDebate = $("enable-debate") ? $("enable-debate").checked : true;
-
   _startGenerating(enableDebate);
   const controller = new AbortController();
-  let timeoutId = setTimeout(() => controller.abort(), 100000);
+  const timeoutId = setTimeout(() => controller.abort(), 120000);
   try {
-    const r = await fetch(`${BASE}/api/decisions`, {
+    const r = await fetch(`${BASE}/api/analyses`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question, background, enable_debate: enableDebate }),
+      body: JSON.stringify({ job, contract, company_hint, constraints, enable_debate: enableDebate }),
       signal: controller.signal,
     });
     clearTimeout(timeoutId);
@@ -207,12 +195,10 @@ async function submitDecision() {
     const data = await r.json();
     currentId = data.id;
     _finishGenerating(true);
-    await new Promise(res => setTimeout(res, 750));
-    // 入口分离：若用户在等待期间已切去查看历史或其它页面，不强制跳转，
-    // 结果已保存至后端，用户可在历史决策中找到；否则再展示结果。
+    await new Promise(res => setTimeout(res, 700));
     const stillOnGen = !$("page-answer").classList.contains("hidden") && !$("answer-loading").classList.contains("hidden");
     if (stillOnGen) {
-      renderDecision(data, "answer");
+      renderAnalysis(data, "answer");
       $("answer-loading").classList.add("hidden");
       $("answer-result").classList.remove("hidden");
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -233,216 +219,340 @@ async function submitDecision() {
     }, 900);
   } finally {
     btn.disabled = false;
-    btn.textContent = "提交决策";
+    btn.innerHTML = '<span class="ph ph-paper-plane-tilt"></span> 提交分析';
   }
 }
+
+/* ---------- 结果渲染 ---------- */
+const VERDICT_LABEL = { recommend: "建议入职", conditional: "有条件入职", not_recommend: "不建议入职" };
+const VERDICT_CLASS = { recommend: "verdict-recommend", conditional: "verdict-conditional", not_recommend: "verdict-not-recommend" };
+const CONF_LABEL = { high: "高置信", medium: "中置信", low: "低置信" };
 
 let _renderTarget = "answer";
-function renderDecision(d, target) {
+
+function _pfxFn(target) {
+  return (id) => (target === "history" ? "hist-" + id : id);
+}
+
+function renderAnalysis(d, target) {
   if (target === "history" || target === "answer") _renderTarget = target;
-  const pfx = (id) => (_renderTarget === "history" ? "hist-" + id : id);
+  const pfx = _pfxFn(_renderTarget);
+
+  const verdict = d.verdict || "conditional";
+  const jobShort = (d.job || "").split("\n")[0].slice(0, 80);
+  const company = d.company_hint || "";
+  const statusTxt = d.status === "ruled" ? "已批红" : "待批红";
+
   $(pfx("result-header")).innerHTML = `
-    <p class="q-text">${esc(d.question)}</p>
-    <span class="q-tag">决策编号：${esc(d.id)}</span>
-    <span class="q-tag">${d.status === "ruled" ? "已裁决" : "待裁决"}</span>
+    <div class="result-headline">
+      <span class="verdict-pill ${VERDICT_CLASS[verdict] || ""}">${VERDICT_LABEL[verdict] || verdict}</span>
+      ${company ? `<span class="q-tag">${esc(company)}</span>` : ""}
+      <span class="q-tag">${esc(statusTxt)}</span>
+      <span class="q-tag">编号 ${esc(d.id)}</span>
+    </div>
+    <p class="result-job">${esc(jobShort || "（未提供岗位标题）")}</p>
   `;
 
-  const ctx = $(pfx("context-box"));
-  if (d.context_cases && d.context_cases.length) {
-    ctx.classList.remove("hidden");
-    ctx.innerHTML = `
-      <strong>参考案例（历史决策）：</strong>
-      <ul style="margin:6px 0 0;padding-left:18px;font-size:12px;color:#a1a1aa;">
-        ${d.context_cases.map(c =>
-          `<li>${esc(c.question)} → <strong>${esc(c.conclusion)}</strong>${c.comment ? `（${esc(c.comment)}）` : ""}</li>`
-        ).join("")}
-      </ul>`;
-  } else {
-    ctx.classList.add("hidden");
+  const banner = $(pfx("verdict-banner"));
+  if (banner) {
+    const summary = (d.advice && d.advice.summary) || "";
+    banner.className = "verdict-banner " + (VERDICT_CLASS[verdict] || "");
+    banner.innerHTML = `<div class="verdict-banner-label">${VERDICT_LABEL[verdict] || verdict}</div><p>${esc(summary)}</p>`;
   }
 
-  $(pfx("opinions")).innerHTML = (d.opinions || []).map(op => `
-    <div class="opinion-card">
+  const vetoBox = $(pfx("veto-warning"));
+  if (vetoBox) {
+    const hasVeto = (d.veto_flags || []).length || ((d.risk_levels || {}).redline || []).length;
+    vetoBox.classList.toggle("hidden", !hasVeto);
+  }
+
+  renderRiskChips(pfx, d.risk_levels || {});
+  renderQuestions(pfx, d.questions || []);
+  renderOpinions(pfx, d.opinions || []);
+  renderDebate(pfx, d.debate || []);
+  renderAdvice(pfx, d.advice || {});
+  renderEvidence(pfx, d.evidence_chain || [], d.data_gaps || []);
+  renderExternalFacts(pfx, d.external_facts || {});
+  renderPlans(pfx, d);
+  renderRuling(pfx, d);
+}
+
+function renderRiskChips(pfx, risk) {
+  const box = $(pfx("risk-chips"));
+  if (!box) return;
+  const groups = [
+    { key: "redline", label: "红线", cls: "risk-redline" },
+    { key: "high", label: "高风险", cls: "risk-high" },
+    { key: "notice", label: "提示", cls: "risk-notice" },
+    { key: "unknown", label: "待核实", cls: "risk-unknown" },
+  ];
+  let html = "";
+  groups.forEach(g => {
+    const items = risk[g.key] || [];
+    if (!items.length) return;
+    html += `<div class="risk-group"><span class="risk-group-title ${g.cls}">${g.label} · ${items.length}</span><div class="risk-items">${
+      items.map(x => `<span class="risk-chip ${g.cls}">${esc(x)}</span>`).join("")
+    }</div></div>`;
+  });
+  box.innerHTML = html || `<p class="risk-empty">未识别到明显风险条目（仍建议按追问清单核实关键事项）。</p>`;
+}
+
+function renderQuestions(pfx, questions) {
+  const block = $(pfx("questions-list"));
+  if (!block) return;
+  const wrap = block.closest(".questions-block");
+  if (!questions.length) { if (wrap) wrap.classList.add("hidden"); block.innerHTML = ""; return; }
+  if (wrap) wrap.classList.remove("hidden");
+  block.innerHTML = questions.map(q => `
+    <li class="question-item">
+      <div class="q-head"><span class="q-order">${q.order}</span><span class="q-ask">问 ${esc(q.ask_to || "HR")}</span></div>
+      <p class="q-ask-text">${esc(q.question)}</p>
+      <p class="q-why"><strong>为什么问：</strong>${esc(q.why || "")}</p>
+      <p class="q-bad"><strong>答得不合格意味着：</strong>${esc(q.bad_answer_signal || "")}</p>
+    </li>`).join("");
+}
+
+function renderOpinions(pfx, opinions) {
+  const box = $(pfx("opinions"));
+  if (!box) return;
+  box.innerHTML = opinions.map(op => `
+    <div class="opinion-card${op.veto ? " has-veto" : ""}">
       <div class="opinion-head">
-        <span class="opinion-name">${esc(op.agent_name)}</span>
-        <span class="opinion-angle">${esc(op.angle)}</span>
+        <span class="opinion-name">${esc(op.agent_name)}${op.veto ? ' <span class="veto-tag">封驳权</span>' : ""}</span>
+        <span class="confidence-badge conf-${esc(op.confidence || "medium")}">${esc(CONF_LABEL[op.confidence] || op.confidence || "")}</span>
       </div>
+      <div class="opinion-angle-line">${esc(op.angle || "")}</div>
       <div class="opinion-body">${esc(op.content)}</div>
-      <button type="button" class="opinion-toggle">了解详细回答</button>
-    </div>
-  `).join("");
+      <button type="button" class="opinion-toggle">展开详细回答</button>
+    </div>`).join("");
+}
 
-  if (d.debate && d.debate.length) {
-    $(pfx("debate")).innerHTML = (d.debate || []).map(t => `
-      <div class="debate-turn">
-        <div class="meta">第${t.round}轮 · ${esc(t.agent_name)}</div>
-        <div>${esc(t.content)}</div>
-      </div>
-    `).join("");
-  } else {
-    $(pfx("debate")).innerHTML = `<p style="color:#71717a;font-size:13px;">本次无讨论环节（可在 .env 中设置 DEBATE_ROUNDS 开启）。</p>`;
+function renderDebate(pfx, debate) {
+  const box = $(pfx("debate"));
+  if (!box) return;
+  if (!debate.length) {
+    box.innerHTML = `<p class="debate-empty">本次无交叉质询（可在新建分析时关闭，或 DEBATE_ROUNDS=0）。</p>`;
+    return;
   }
+  box.innerHTML = debate.map(t => `
+    <div class="debate-turn">
+      <div class="debate-meta">第${t.round}轮 · ${esc(t.agent_name)}${t.against ? " → 质询 " + esc(t.against) : ""}</div>
+      <div class="debate-body">${esc(t.content)}</div>
+    </div>`).join("");
+}
 
-  let a = d.advice || {};
-  if (a && typeof a.summary === "string" && a.summary.trim().startsWith("{")) {
-    try { const parsed = JSON.parse(a.summary); if (parsed && typeof parsed === "object") a = parsed; } catch (_) { /* 保留原文 */ }
-  }
-  const h4 = (t) => `<h4 class="advice-h">${t}</h4>`;
-  const boldLead = (s) => {
-    const t = esc(s);
-    const m = t.match(/^([^：:，,。；;]{2,28})([：:，,。；;])([\s\S]*)$/);
-    return m ? `<strong>${m[1]}</strong>${m[2]}${m[3]}` : t;
-  };
+function renderAdvice(pfx, a) {
+  const box = $(pfx("advice"));
+  if (!box) return;
   const parts = [];
-  if (a.summary) parts.push(h4("总结") + `<p class="advice-lead">${boldLead(a.summary)}</p>`);
-  if ((a.consensus || []).length) {
-    parts.push(h4("共识") + `<ul class="advice-list">${a.consensus.map(c => `<li>${boldLead(c)}</li>`).join("")}</ul>`);
-  }
-  if ((a.conflicts || []).length) {
-    parts.push(h4("分歧点") + a.conflicts.map(c => `<div class="conflict"><strong>${esc(c.issue)}</strong><span>${esc(c.positions)}</span></div>`).join(""));
-  }
-  if (a.recommendation) parts.push(h4("综合建议") + `<p class="advice-summary">${boldLead(a.recommendation)}</p>`);
-  if ((a.action_plan || []).length) {
-    parts.push(h4("建议步骤") + `<ol class="advice-list advice-ordered">${a.action_plan.map(s => `<li>${boldLead(s)}</li>`).join("")}</ol>`);
-  }
-  if ((a.risks || []).length) {
-    parts.push(h4("风险与应对") + `<ul class="advice-list">${a.risks.map(r => `<li>${boldLead(r)}</li>`).join("")}</ul>`);
-  }
-  $(pfx("advice")) && ($(pfx("advice")).innerHTML = parts.join(""));
-  renderPlans(pfx, d, a);
+  const h4 = (t) => `<h4 class="advice-h">${t}</h4>`;
+  if (a.summary) parts.push(h4("核心矛盾") + `<p class="advice-lead">${esc(a.summary)}</p>`);
+  if (a.conditional_advice) parts.push(h4("条件化建议") + `<p class="advice-cond">${esc(a.conditional_advice)}</p>`);
+  if ((a.consensus || []).length) parts.push(h4("共识") + `<ul class="advice-list">${a.consensus.map(c => `<li>${esc(c)}</li>`).join("")}</ul>`);
+  if ((a.conflicts || []).length) parts.push(h4("分歧焦点（保留双方立场）") + a.conflicts.map(c => `<div class="conflict"><strong>${esc(c.issue)}</strong><span>${esc(c.positions)}</span></div>`).join(""));
+  if ((a.action_plan || []).length) parts.push(h4("入职前应做") + `<ol class="advice-list advice-ordered">${a.action_plan.map(s => `<li>${esc(s)}</li>`).join("")}</ol>`);
+  if ((a.risks || []).length) parts.push(h4("主要风险") + `<ul class="advice-list">${a.risks.map(r => `<li>${esc(r)}</li>`).join("")}</ul>`);
+  box.innerHTML = parts.join("") || `<p class="advice-empty">暂无可显示的汇总结论。</p>`;
+}
 
-  const rulingBox = $(pfx("ruling"));
-  if (d.ruling) {
-    rulingBox.innerHTML = `
-      <div class="ruling-record">
-        <span class="ruling-conclusion">${esc(d.ruling.conclusion)}</span>
-        ${esc(d.ruling.comment ? "裁决：" + d.ruling.comment : "")}
-        <span style="font-size:11px;margin-left:10px;opacity:0.8;">(${esc(d.ruling.ruled_at)})</span>
-      </div>
-      <p style="font-size:11px;margin-top:8px;color:rgba(255,255,255,0.8);">此决策已有裁决，决策已归档。</p>
-    `;
-  } else {
-    rulingBox.innerHTML = `
-      <div class="ruling-actions">
-        <button class="btn-ruling btn-approve" onclick="submitRuling('通过', '${_renderTarget}')">通过</button>
-        <button class="btn-ruling btn-reject" onclick="submitRuling('驳回', '${_renderTarget}')">驳回</button>
-        <button class="btn-ruling" onclick="submitRuling('修改', '${_renderTarget}')">修改</button>
-      </div>
-      <div class="ruling-form">
-        <label class="label">裁决批注（可选）</label>
-        <textarea id="${pfx("ruling-comment")}" placeholder="您对该建议的裁决意见……"></textarea>
-        <p class="hint" style="margin-top:6px;">提交后，该决策将标记为已裁决并保存入档，供后续决策参考。</p>
-      </div>`;
+function renderEvidence(pfx, chain, gaps) {
+  const box = $(pfx("evidence"));
+  if (box) {
+    if (!chain.length) {
+      box.innerHTML = `<p class="evidence-empty">无证据链条目。</p>`;
+    } else {
+      box.innerHTML = chain.map(e => `
+        <div class="evidence-row">
+          <div class="ev-conclusion">${esc(e.conclusion)}</div>
+          <div class="ev-meta">
+            <span class="ev-agent">${esc(e.agent_key)}</span>
+            <span class="ev-type ev-type-${esc(e.evidence_type || "fact")}">${e.evidence_type === "missing" ? "信息缺失" : e.evidence_type === "inference" ? "推断" : "事实"}</span>
+            ${e.confidence ? `<span class="ev-conf">${esc(CONF_LABEL[e.confidence] || e.confidence)}</span>` : ""}
+          </div>
+          <div class="ev-basis">依据：${esc(e.evidence || "")}</div>
+        </div>`).join("");
+    }
+  }
+  const gapBox = $(pfx("gaps"));
+  if (gapBox) {
+    if (!gaps.length) {
+      gapBox.innerHTML = `<p class="evidence-empty">无信息缺口。</p>`;
+    } else {
+      gapBox.innerHTML = `<div class="gaps-title">信息缺口（data_gaps）</div>` +
+        gaps.map(g => `<div class="gap-row"><span class="gap-item">${esc(g.item)}</span><span class="gap-reason">${esc(g.reason)}</span></div>`).join("");
+    }
   }
 }
 
-function renderPlans(pfx, d, a) {
+function renderExternalFacts(pfx, ext) {
+  const box = $(pfx("external-facts"));
+  if (!box) return;
+  const src = ext.source || "offline";
+  const srcLabel = src === "cache" ? "缓存命中（不联网）" : src === "offline" ? "离线（未联网）" : "未核实";
+  const when = ext.fetched_at ? ` · ${new Date(ext.fetched_at).toLocaleString("zh-CN")}` : "";
+  box.innerHTML = `<div class="external-facts-line"><span class="ph ph-database"></span> 企业外部信息：<strong>${srcLabel}</strong>${when}</div>`;
+}
+
+function renderPlans(pfx, d) {
   const box = $(pfx("plans"));
   if (!box) return;
-  const plans = Array.isArray(a.plans) ? a.plans : [];
-  if (!plans.length) {
-    box.innerHTML = `<div class="plans-empty">本次未生成备选方案。${a.summary ? esc(a.summary) : ""}</div>`;
-    return;
-  }
-  const chosen = d.chosen_plan;
-  const bl = (s) => {
-    const t = esc(s);
-    const m = t.match(/^([^<，。；;:：]{2,28})([，。；;:：])([\s\S]*)$/);
-    return m ? `<strong>${m[1]}</strong>${m[2]}${m[3]}` : t;
-  };
-  const listLi = (arr, ordered) => {
-    const tag = ordered ? "ol" : "ul";
-    return `<${tag} class="plan-list">${arr.map(x => `<li>${bl(x)}</li>`).join("")}</${tag}>`;
-  };
+  const plans = (d.advice && Array.isArray(d.advice.plans)) ? d.advice.plans : [];
+  if (!plans.length) { box.innerHTML = `<p class="plans-empty">本次未生成处置策略。</p>`; return; }
+  const chosen = d.choice_key;
   box.innerHTML = plans.map((p, i) => {
     const sel = chosen && chosen === p.key;
-    const folds = [];
-    if ((p.consensus || []).length) folds.push(`<div class="plan-fold-sec"><h6>共识</h6>${listLi(p.consensus, false)}</div>`);
-    if ((p.conflicts || []).length) folds.push(`<div class="plan-fold-sec"><h6>分歧</h6>${p.conflicts.map(c => `<div class="plan-conflict"><strong>${esc(c.issue)}</strong><span>${esc(c.positions)}</span></div>`).join("")}</div>`);
-    const fold = folds.length ? `<details class="plan-fold"><summary>共识与分歧（点击展开）</summary>${folds.join("")}</details>` : "";
+    const lists = [];
+    if ((p.action_plan || []).length) lists.push(`<div class="plan-block"><h5>执行步骤</h5><ol class="plan-list">${p.action_plan.map(x => `<li>${esc(x)}</li>`).join("")}</ol></div>`);
+    if ((p.risks || []).length) lists.push(`<div class="plan-block"><h5>风险与应对</h5><ul class="plan-list">${p.risks.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`);
     return `
-      <div class="plan-card${sel ? " selected" : ""}" data-plan-key="${esc(p.key || "")}">
+      <div class="plan-card${sel ? " selected" : ""}" data-plan-key="${esc(p.key)}">
         <div class="plan-head">
           <div class="plan-title">
-            <span class="plan-index">方案 ${String.fromCharCode(65 + i)}</span>
-            <span class="plan-name">${esc(p.name || ("方案" + (i + 1)))}</span>
+            <span class="plan-index">策略 ${String.fromCharCode(65 + i)}</span>
+            <span class="plan-name">${esc(p.name || "")}</span>
           </div>
-          <button type="button" class="plan-select-btn${sel ? " is-selected" : ""}" data-plan-key="${esc(p.key || "")}" data-plan-name="${esc(p.name || "")}" ${sel ? "disabled" : ""}>${sel ? "已选择" : "选择此方案"}</button>
+          <button type="button" class="plan-select-btn${sel ? " is-selected" : ""}" data-choice-key="${esc(p.key)}" data-choice-name="${esc(p.name || "")}" ${sel ? "disabled" : ""}>${sel ? "已选择" : "选择此策略"}</button>
         </div>
-        ${p.bias ? `<p class="plan-bias"><span class="plan-bias-tag">偏向</span>${esc(p.bias)}</p>` : ""}
-        ${p.summary ? `<p class="plan-summary">${bl(p.summary)}</p>` : ""}
-        ${p.recommendation ? `<div class="plan-block"><h5>综合建议</h5><p class="plan-rec">${bl(p.recommendation)}</p></div>` : ""}
-        ${(p.action_plan || []).length ? `<div class="plan-block"><h5>建议步骤</h5>${listLi(p.action_plan, true)}</div>` : ""}
-        ${(p.risks || []).length ? `<div class="plan-block"><h5>风险与应对</h5>${listLi(p.risks, false)}</div>` : ""}
-        ${fold}
+        ${p.condition ? `<p class="plan-cond"><span class="plan-cond-tag">适用条件</span>${esc(p.condition)}</p>` : ""}
+        ${p.summary ? `<p class="plan-summary">${esc(p.summary)}</p>` : ""}
+        ${p.recommendation ? `<div class="plan-block"><h5>建议</h5><p class="plan-rec">${esc(p.recommendation)}</p></div>` : ""}
+        ${lists.join("")}
       </div>`;
   }).join("");
 }
 
+function renderRuling(pfx, d) {
+  const box = $(pfx("ruling"));
+  if (!box) return;
+  const label = { accept: "接受入职", hold: "追问后再定", decline: "放弃该 offer" };
+  if (d.ruling) {
+    box.innerHTML = `
+      <div class="ruling-record">
+        <span class="ruling-conclusion">${esc(label[d.ruling.conclusion] || d.ruling.conclusion)}</span>
+        <span>${esc(d.ruling.comment || "（无批注）")}</span>
+        <span class="ruling-time">${esc(d.ruling.ruled_at || "")}</span>
+      </div>
+      <p class="ruling-done-hint">此记录已有批红，已归档。</p>`;
+    return;
+  }
+  box.innerHTML = `
+    <div class="ruling-actions">
+      <button class="btn-ruling btn-approve" data-ruling="accept">接受入职</button>
+      <button class="btn-ruling" data-ruling="hold">追问后再定</button>
+      <button class="btn-ruling btn-reject" data-ruling="decline">放弃该 offer</button>
+    </div>
+    <div class="ruling-form">
+      <label class="label">批注（可选）</label>
+      <textarea id="${pfx("ruling-comment")}" placeholder="您对该结论的判断或备注……"></textarea>
+    </div>`;
+}
+
+/* ---------- 交互：批红 / 处置选择 / 答复回填 ---------- */
 async function submitRuling(conclusion, target) {
   if (target === "history" || target === "answer") _renderTarget = target;
-  const pfx = (id) => (_renderTarget === "history" ? "hist-" + id : id);
-  const comment = $(pfx("ruling-comment")) ? $(pfx("ruling-comment")).value.trim() : "";
+  const pfx = _pfxFn(_renderTarget);
+  const commentEl = $(pfx("ruling-comment"));
+  const comment = commentEl ? commentEl.value.trim() : "";
   try {
-    const r = await fetch(`${BASE}/api/decisions/${currentId}/ruling`, {
+    const r = await fetch(`${BASE}/api/analyses/${currentId}/ruling`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ conclusion, comment }),
     });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     const data = await r.json();
-    renderDecision(data, _renderTarget);
+    renderAnalysis(data, _renderTarget);
     loadHistory();
   } catch (err) {
-    alert("裁决提交失败：" + err.message);
+    alert("批红提交失败：" + err.message);
+  }
+}
+
+async function submitChoice(key, name, target) {
+  if (target === "history" || target === "answer") _renderTarget = target;
+  try {
+    const r = await fetch(`${BASE}/api/analyses/${currentId}/choice`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ choice_key: key, choice_name: name }),
+    });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const data = await r.json();
+    renderAnalysis(data, _renderTarget);
+  } catch (err) {
+    alert("记录处置偏好失败：" + err.message);
+  }
+}
+
+async function submitAnswers() {
+  const ta = $("answer-answers");
+  if (!ta) return;
+  const answers = ta.value.split("\n").map(s => s.trim()).filter(Boolean);
+  if (!answers.length) { alert("请先填写答复内容"); return; }
+  try {
+    const r = await fetch(`${BASE}/api/analyses/${currentId}/answers`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ answers }),
+    });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    alert("答复已回填，系统将据此做增量复核（复用同一记录）。");
+    const data = await r.json();
+    renderAnalysis(data, "answer");
+    loadHistory();
+  } catch (err) {
+    alert("答复回填失败：" + err.message);
   }
 }
 
 /* ---------- 历史 ---------- */
 async function loadHistory() {
   try {
-    const r = await fetch(`${BASE}/api/decisions`);
+    const r = await fetch(`${BASE}/api/analyses`);
     const list = await r.json();
     const ul = $("history-list");
     ul.innerHTML = list.map(d => {
+      const v = d.verdict || "conditional";
+      const redline = ((d.risk_levels || {}).redline || []).length;
       const meta = [];
-      if (d.status === "ruled") meta.push(`裁决：${d.ruling_conclusion}`);
+      meta.push(`<span class="hist-verdict ${VERDICT_CLASS[v] || ""}">${VERDICT_LABEL[v] || v}</span>`);
+      if (redline) meta.push(`<span class="hist-redline">红线 ${redline}</span>`);
+      if (d.status === "ruled") meta.push(`批红：${esc(d.ruling.conclusion)}`);
       meta.push(new Date(d.created_at).toLocaleString("zh-CN"));
+      const title = (d.job || "").split("\n")[0].slice(0, 60);
       return `
-        <li onclick="loadDecision('${escAttr(d.id)}')">
-          <div class="history-q">${esc(d.question)}</div>
-          <div class="history-meta">${meta.join("  ·  ")}</div>
+        <li onclick="loadAnalysis('${escAttr(d.id)}')">
+          <div class="history-q">${esc(title)}${d.company_hint ? " · " + esc(d.company_hint) : ""}</div>
+          <div class="history-meta">${meta.join(" &nbsp; ")}</div>
         </li>`;
-    }).join("");
-  } catch (_) { /* 忽略，首次加载时历史可能为空 */ }
+    }).join("") || `<li class="history-empty">暂无记录，去「新建分析」提交第一份 offer 吧。</li>`;
+  } catch (_) { /* 忽略 */ }
 }
 
-async function loadDecision(id) {
+async function loadAnalysis(id) {
   try {
-    const r = await fetch(`${BASE}/api/decisions/${id}`);
+    const r = await fetch(`${BASE}/api/analyses/${id}`);
     const d = await r.json();
     currentId = id;
-    // 渲染到独立的历史详情页，与生成分析页(#page-answer)完全隔离，互不影响。
-    renderDecision(d, "history");
+    renderAnalysis(d, "history");
     showPage("history-detail");
   } catch (err) {
     alert("加载失败：" + err.message);
   }
 }
 
-function escAttr(s) { return String(s).replace(/'/g, "&#39;"); }
-
-/* ---------- 绑定 ---------- */
+/* ---------- 事件绑定 ---------- */
 document.querySelectorAll(".nav-item").forEach(btn => {
   btn.addEventListener("click", () => showPage(btn.dataset.page));
 });
-$("submit-btn").addEventListener("click", submitDecision);
-$("back-to-input").addEventListener("click", () => showPage("input"));
-$("refresh-history").addEventListener("click", loadHistory);
-$("back-to-history").addEventListener("click", () => showPage("history"));
+$("analysis-form") && $("analysis-form").addEventListener("submit", (e) => { e.preventDefault(); submitAnalysis(); });
+$("back-to-input") && $("back-to-input").addEventListener("click", () => showPage("input"));
+$("back-to-history") && $("back-to-history").addEventListener("click", () => showPage("history"));
+$("refresh-history") && $("refresh-history").addEventListener("click", loadHistory);
+$("submit-answers") && $("submit-answers").addEventListener("click", submitAnswers);
 
-/* 意见卡片：点击展开 / 收起详细回答（生成分析页 与 历史详情页 各自独立绑定） */
-const bindOpinionToggle = (elId) => {
+/* 意见卡片展开（answer / history 各自独立） */
+const bindOpinionToggle = (elId, target) => {
   const el = $(elId);
   if (!el) return;
   el.addEventListener("click", (e) => {
@@ -450,224 +560,49 @@ const bindOpinionToggle = (elId) => {
     if (!btn) return;
     const card = btn.closest(".opinion-card");
     const expanded = card.classList.toggle("expanded");
-    btn.textContent = expanded ? "收起" : "了解详细回答";
+    btn.textContent = expanded ? "收起" : "展开详细回答";
   });
 };
-bindOpinionToggle("opinions");
-bindOpinionToggle("hist-opinions");
+bindOpinionToggle("opinions", "answer");
+bindOpinionToggle("hist-opinions", "history");
 
-/* 方案选择：点击记录用户偏好，平台由此学习其决策偏向 */
-const bindPlanSelect = (elId) => {
+/* 处置策略选择 */
+const bindPlanSelect = (elId, target) => {
   const el = $(elId);
   if (!el) return;
-  el.addEventListener("click", async (e) => {
+  el.addEventListener("click", (e) => {
     const btn = e.target.closest(".plan-select-btn");
     if (!btn || btn.disabled) return;
-    if (!currentId) { alert("决策尚未生成完成，请稍候再选。"); return; }
-    const key = btn.dataset.planKey;
-    const name = btn.dataset.planName || "";
-    btn.disabled = true;
-    btn.textContent = "记录中…";
-    try {
-      const r = await fetch(`${BASE}/api/decisions/${currentId}/preference`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ plan_key: key, plan_name: name }),
-      });
-      if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      const data = await r.json();
-      renderDecision(data, el.id.startsWith("hist-") ? "history" : "answer");
-    } catch (err) {
-      btn.disabled = false;
-      btn.textContent = "选择此方案";
-      alert("记录偏好失败：" + err.message);
-    }
+    if (!currentId) { alert("分析尚未生成完成，请稍候。"); return; }
+    submitChoice(btn.dataset.choiceKey, btn.dataset.choiceName || "", target);
   });
 };
-bindPlanSelect("plans");
-bindPlanSelect("hist-plans");
+bindPlanSelect("plans", "answer");
+bindPlanSelect("hist-plans", "history");
 
-/* 讨论辩论默认折叠，点击「查看详情」展开 */
+/* 批红按钮（answer / history） */
+const bindRuling = (elId, target) => {
+  const el = $(elId);
+  if (!el) return;
+  el.addEventListener("click", (e) => {
+    const btn = e.target.closest(".btn-ruling");
+    if (!btn) return;
+    submitRuling(btn.dataset.ruling, target);
+  });
+};
+bindRuling("ruling", "answer");
+bindRuling("hist-ruling", "history");
+
+/* 交叉质询折叠 */
 document.querySelectorAll(".block-toggle").forEach(btn => {
   btn.addEventListener("click", () => {
     const list = $(btn.dataset.target);
+    if (!list) return;
     const section = btn.closest(".debate-block");
-    if (!list || !section) return;
     const collapsed = section.classList.toggle("collapsed");
     btn.textContent = collapsed ? "查看详情" : "收起";
   });
 });
 
-/* ---------- Hero 启动页 ---------- */
-function showHero() {
-  const hero = $("hero-landing");
-  const shell = document.querySelector(".app-shell");
-  if (hero) { hero.style.display = "flex"; hero.classList.remove("hidden"); }
-  if (shell) shell.style.display = "none";
-}
-
-function enterWork(page) {
-  const hero = $("hero-landing");
-  const shell = document.querySelector(".app-shell");
-  if (hero) { hero.style.display = "none"; hero.classList.add("hidden"); }
-  if (shell) shell.style.display = "flex";
-  if (page) showPage(page);
-  loadHealth();
-  loadHistory();
-}
-window.enterWork = enterWork;
-window.showPage = showPage;
-
-function initHeroLanding() {
-  const hero = $("hero-landing");
-  if (!hero) return;
-  hero.querySelectorAll("a").forEach((link) => {
-    link.addEventListener("click", (e) => {
-      e.preventDefault();
-      enterWork();
-    });
-  });
-}
-
-/* ---------- 认证门禁（登录页 · 按账号分离数据） ---------- */
-let authMode = "login"; // login | register
-let currentUsername = "";
-
-function setAuthMode(mode) {
-  authMode = mode;
-  const isLogin = mode === "login";
-  const submit = $("login-submit");
-  if (submit) submit.textContent = isLogin ? "登 录" : "注 册";
-  const st = $("login-switch-text");
-  if (st) st.textContent = isLogin ? "没有账号？" : "已有账号？";
-  const sb = $("login-switch-btn");
-  if (sb) sb.textContent = isLogin ? "立即注册" : "去登录";
-  const pw = $("login-password");
-  if (pw) pw.setAttribute("autocomplete", isLogin ? "current-password" : "new-password");
-  const wt = $("login-welcome-title");
-  if (wt) wt.textContent = isLogin ? "欢迎回来" : "创建账号";
-  const ws = $("login-welcome-sub");
-  if (ws) ws.textContent = isLogin ? "登录后，您的决策记录将按账号独立保存" : "注册后，您的决策记录将按新账号独立保存";
-  hideLoginError();
-}
-
-function showLoginError(msg) {
-  const el = $("login-error");
-  if (!el) return;
-  el.textContent = msg;
-  el.classList.remove("hidden");
-}
-function hideLoginError() {
-  const el = $("login-error");
-  if (!el) return;
-  el.textContent = "";
-  el.classList.add("hidden");
-}
-
-function showLoginPage() {
-  const login = $("login-page");
-  const hero = $("hero-landing");
-  const shell = document.querySelector(".app-shell");
-  if (login) { login.classList.remove("hidden"); login.style.display = "flex"; }
-  if (hero) hero.style.display = "none";
-  if (shell) shell.style.display = "none";
-  hideLoginError();
-}
-
-function enterLoggedIn(username) {
-  currentUsername = username || "";
-  const uEl = $("current-user");
-  if (uEl) uEl.textContent = currentUsername;
-  const login = $("login-page");
-  if (login) { login.classList.add("hidden"); login.style.display = "none"; }
-  showHero();
-}
-
-async function submitAuth() {
-  const username = $("login-username").value.trim();
-  const password = $("login-password").value;
-  if (!username) return showLoginError("请输入用户名");
-  if (!password) return showLoginError("请输入密码");
-  if (authMode === "register" && password.length < 6) return showLoginError("密码至少 6 位");
-
-  const btn = $("login-submit");
-  btn.disabled = true;
-  const label = btn.textContent;
-  hideLoginError();
-  const endpoint = authMode === "login" ? "/api/auth/login" : "/api/auth/register";
-  try {
-    const r = await fetch(BASE + endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username, password }),
-    });
-    const data = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(data.detail || ("HTTP " + r.status));
-    enterLoggedIn(data.username || username);
-  } catch (err) {
-    showLoginError(err.message || "操作失败，请稍后重试");
-  } finally {
-    btn.disabled = false;
-    btn.textContent = label;
-  }
-}
-
-async function doLogout() {
-  try { await fetch(BASE + "/api/auth/logout", { method: "POST" }); } catch (_) { /* 忽略 */ }
-  const up = $("login-username"); if (up) up.value = "";
-  const pp = $("login-password");
-  if (pp) { pp.value = ""; pp.type = "password"; }
-  const pt = $("login-toggle-pw");
-  if (pt) {
-    pt.setAttribute("aria-pressed", "false");
-    pt.setAttribute("aria-label", "显示密码");
-    const ic = pt.querySelector(".ph");
-    if (ic) { ic.classList.add("ph-eye"); ic.classList.remove("ph-eye-slash"); }
-  }
-  if ($("login-submit")) $("login-submit").textContent = "登 录";
-  showLoginPage();
-  setAuthMode("login");
-}
-
-async function initAuth() {
-  try {
-    const r = await fetch(BASE + "/api/auth/me");
-    if (r.ok) {
-      const data = await r.json();
-      enterLoggedIn(data.username);
-      return;
-    }
-  } catch (_) { /* 未登录或服务异常，回落到登录页 */ }
-  showLoginPage();
-}
-
-function initAuthUI() {
-  const form = $("login-form");
-  if (form) form.addEventListener("submit", (e) => { e.preventDefault(); submitAuth(); });
-  const pwToggle = $("login-toggle-pw");
-  if (pwToggle) {
-    pwToggle.addEventListener("click", () => {
-      const pw = $("login-password");
-      if (!pw) return;
-      const show = pw.type === "password";
-      pw.type = show ? "text" : "password";
-      pwToggle.setAttribute("aria-pressed", String(show));
-      pwToggle.setAttribute("aria-label", show ? "隐藏密码" : "显示密码");
-      const icon = pwToggle.querySelector(".ph");
-      if (icon) {
-        icon.classList.toggle("ph-eye", !show);
-        icon.classList.toggle("ph-eye-slash", show);
-      }
-    });
-  }
-  const sw = $("login-switch-btn");
-  if (sw) sw.addEventListener("click", () => setAuthMode(authMode === "login" ? "register" : "login"));
-  const lo = $("logout-btn");
-  if (lo) lo.addEventListener("click", doLogout);
-  setAuthMode("login");
-}
-
-/* 首屏：先鉴权，再决定进入登录页还是 Hero 启动页 */
-initHeroLanding();
-initAuthUI();
-initAuth();
+/* ---------- 初始化 ---------- */
+loadHealth();

@@ -1,132 +1,429 @@
-# Agent决策辅助平台 · 多Agent决策辅助系统
+# 入职内阁 · 面向高校毕业生的入职前决策辅助系统
 
-面向基层小微企业主、个人公司负责人与创业初创团队的决策辅助平台，用于对抗决策中的经验主义。用户提出问题 → 四个分析师从不同角度独立分析 → 讨论辩论 → 决策汇总为综合建议 → 用户裁决。
+一句话说定位：站在**劳动者一侧**的入职前决策辅助平台。它不帮企业筛人、也不帮学生包装简历，而是帮毕业生在签约前判断三件事：**这家单位值不值得去、哪里有坑、入职前必须追问什么。**
 
-## 快速开始
+核心流程：用户提交 offer 材料（JD / 合同条款 / 企业线索 / 个人约束）-> 结构化抽取 -> 数据获取层补全外部事实 -> 四位专业智能体**并行**票拟 -> 交叉质询（含权益合规的封驳）-> 汇总智能体保留分歧、生成证据链与三档结论 -> 用户本人批红。
 
-```powershell
-# 1. 克隆/进入项目目录
-cd "d:\AI biancheng\multiple agents"
+系统**只票拟、不批红**：全部输出为风险提示与决策依据，不构成法律意见，是否入职由用户自己决定。
+
+---
+
+## 1. 设计原则（改代码前必读）
+
+1. **按决策维度切 Agent，不按信息源切。** 四个智能体分别回答"值不值得干 / 划不划算 / 有没有坑 / 稳不稳"，而不是"JD 分析器 / 企业分析器"。
+2. **权益风险不得被平均分稀释。** 合规智能体拥有封驳权，红线项单独成条输出，不参与加权打分。
+3. **不输出单一分数。** 输出三档判断 + 风险分级 + 追问清单 + 证据链。
+4. **不确定就说不确定。** 信息缺失、检索失败必须显式标注，禁止编造企业事实。
+5. **制度性制衡，而非多模型聊天。** 每个 Agent 有明确立场、边界与否决权，汇总层保留冲突。
+
+---
+
+## 2. 智能体分工（4 + 1）
+
+| 角色 | key | 内阁类比 | 核心立场 | 是否联网 |
+|---|---|---|---|---|
+| 岗位与发展 | `job` | 阁臣票拟 | 这个岗值不值得干 | 否 |
+| 薪酬与成本 | `comp` | 户部 | 这笔交易划不划算 | 否（薪酬区间走本地数据集） |
+| 权益与合规 | `compliance` | **六科封驳** | 有没有坑、能不能维权 | 否（法规走本地规则库） |
+| 组织与稳定 | `stability` | 吏部考功 | 这家公司会不会塌 | **是（唯一联网角色）** |
+| 决策汇总 | `chief` | 廷议汇总 | 整合票拟、保留分歧 | 否 |
+
+### 2.1 `job` 岗位与发展智能体
+- 岗位真实性：JD 描述与实际工作内容是否一致（"管培生"实为一线销售、"运营"实为客服外呼）
+- 用工性质对履历的影响：正式岗 / 外包岗 / 派遣岗 / 实习岗
+- 人岗匹配：与用户专业、能力、职业倾向的吻合度，以及差距来源与补齐成本
+- 成长路径：晋升通道是否存在、直属上级与团队规模、能否接触核心业务
+- 可迁移性：三年后这份工作在劳动力市场上的增值（技能、行业、平台背书）
+- 机会成本：与用户手上其他 offer、升学、考公的相对优劣
+
+### 2.2 `comp` 薪酬与成本智能体
+- 现金拆解：base、绩效占比与发放条件、年终奖规则、试用期折扣、期权行权与回购条件
+- 合规折算：五险一金是否以实际工资为基数，最低基数缴纳造成的隐性损失（金额交给 `comp` 算，合法性交给 `compliance` 判）
+- 真实时薪：结合预估工时折算时薪，识别"高薪靠加班堆"
+- 隐性成本：通勤、租房、异地安置、设备、培训费
+- 条款陷阱：绩效规则模糊、奖金受"公司经营情况"兜底、单方调岗调薪约定权
+- 横向可比：给出同城同岗位市场分位（引用本地薪酬数据集，标注数据年份与口径）
+
+### 2.3 `compliance` 权益与合规智能体（持封驳权）
+- 用工主体一致性：合同签约方 / 实际用工方 / 发薪方 / 社保缴纳方是否同一
+- 用工形式识别：名为外包实为派遣、名为实习实为用工、规避劳动关系的安排
+- 合同要件：合同期限、试用期长度与工资下限、岗位职责、工时与休假制度是否明确
+- 高危条款：培训服务期违约金、过宽竞业限制、押金与证件扣押、空白合同、阴阳合同
+- 歧视性内容：性别、婚育、地域、院校等限制条件
+- 公开合规记录：重大劳动保障违法公布名单、欠薪失信联合惩戒名单、行政处罚与涉诉
+- **输出必须分级**：`redline`（红线，建议不入职）/ `high`（高风险，须书面澄清）/ `notice`（提示项）
+- **封驳机制**：命中 `redline` 时置 `veto: true`，汇总层不得通过加权平均、共识抵消等方式将其降级，必须原样单列在结论最前
+
+### 2.4 `stability` 组织与稳定智能体（唯一具备外部检索能力）
+- 存续风险：成立年限、融资阶段、参保人数变化、主营业务是否清晰
+- 人员稳定性：岗位反复重启招聘、核心团队变动、离职信号
+- 工作环境：加班强度、休假实际执行、远程与混合办公政策、汇报层级
+- 口碑可信度：UGC 类信息必须标注来源类型与样本量，与公开信息交叉验证，低置信度显式声明
+- 检索预算：单次决策最多 N 次外部查询（默认 3 次），命中缓存则不联网
+
+### 2.5 `chief` 决策汇总智能体（只做四件事，不重新分析）
+1. **覆盖校验**：检查四类议题是否全部作答，缺项回退要求补票（对应"票拟不全发回重拟"）
+2. **冲突仲裁但不抹平**：结论矛盾时保留各方原文与依据，标注冲突类型（事实冲突 / 权重冲突），给出倾向性说明而非折中分数
+3. **生成条件化结论**：三档判断 + 每档前置条件 + 追问清单
+4. **留痕与置信度**：每条结论标注来源 Agent、依据类型（事实 / 推断 / 信息缺失）、置信度
+
+---
+
+## 3. 输入与输出契约
+
+### 3.1 用户输入
+- **岗位 JD**（必填，1-8000 字）：招聘帖原文，保留原始表述，不做美化
+- **offer / 合同条款**（选填，1-8000 字）：薪资结构、合同期限、试用期、违约金、竞业条款、工作地点等
+- **企业线索**（选填，1-500 字）：公司全称、统一社会信用代码、工作地点等，用于外部核实
+- **个人约束与偏好**（选填，1-2000 字）：专业、期望城市、可接受薪资下限、家庭与落户约束、备选 offer
+- **是否开启交叉质询**：默认开启，关闭后跳过辩论直接进入汇总
+
+### 3.2 系统输出（关键字段）
+- `verdict`：`recommend`（建议入职）/ `conditional`（有条件入职）/ `not_recommend`（不建议入职）
+- `veto_flags`：来自 `compliance` 的红线条目数组，存在则 `verdict` 不得为 `recommend`
+- `risk_levels`：按 `redline` / `high` / `notice` / `unknown` 分组的风险清单
+- `questions`：入职前必须向 HR 或企业核实的问题清单，按重要性排序，每条标注"问谁、为什么要问、答得不合格意味着什么"
+- `opinions[]`：四个智能体的票拟原文，含依据与自评置信度
+- `debate[]`：交叉质询记录（轮次、发起方、被质询方、争点、是否修正）
+- `advice`：共识、分歧焦点（保留双方立场原文）、条件化建议、追问清单
+- `evidence_chain[]`：结论 -> 来源 Agent -> 依据文本 -> 依据类型（`fact` / `inference` / `missing`）-> 置信度
+- `data_gaps[]`：未能核实的信息项及原因（缓存未命中、检索超时、用户未提供）
+- `ruling`：用户本人的批红结论与批注（`accept` / `hold` / `decline`），系统只记录不评判
+
+> 兼容说明：旧版"三套备选方案（稳健推进 / 进取突破 / 折中平衡）"字段可保留为 `plans`，但含义改为**三种处置策略**：`accept`（接受并说明附条件）、`conditional`（追问后再定，附问题清单与判断阈值）、`decline`（放弃并说明理由），三者内容必须明显区分，不得雷同。
+
+---
+
+## 4. 执行链路与延迟控制
+
+```
+提交 -> 结构化抽取 -> 数据获取层（缓存优先，仅 stability 联网，超时降级）
+     -> [job | comp | compliance | stability] 并行票拟（asyncio / LangGraph 并行节点）
+     -> 交叉质询（默认 1 轮，可关）
+     -> chief 汇总（覆盖校验 + 冲突保留 + 证据链 + 三档结论）
+     -> 持久化 -> 前端流式渲染
+```
+
+硬性要求：
+1. **四个专业智能体必须并行**，端到端耗时取决于最慢的一个，不得串行相加。
+2. **外部检索集中在数据获取层**：一次抓齐一家企业的公开信息并缓存分发，禁止四个智能体各自重复搜索同一企业。
+3. **缓存优先**：企业公开信息变化缓慢，预抓取数据集 + TTL 缓存命中即不联网（演示与答辩场景必须走缓存）。
+4. **超时降级**：联网调用超时（默认 8 秒）即降级，写入 `data_gaps`，标注"该项未能核实"，**不得阻塞其他智能体，不得编造**。
+5. **分级响应**：先基于用户输入完成推理并输出初步风险点（秒级），外部核实结果异步补充更新。
+6. **输入瘦身**：JD 与合同先做结构化抽取（岗位、薪资、期限、条款要点），再分发各智能体，降低重复长文本开销。
+
+目标：缓存命中场景端到端 P50 不超过 25 秒，P95 不超过 45 秒。
+
+---
+
+## 5. 知识库与数据集
+
+| 目录 | 归属 | 内容 |
+|---|---|---|
+| `knowledge/job/` | 岗位与发展 | 岗位识别要点、用工形式对履历影响的判定口径、职业发展路径案例 |
+| `knowledge/comp/` | 薪酬与成本 | 薪酬结构拆解口径、五险一金基数规则、隐性成本清单；`dataset/salary/` 存放市场薪酬区间数据（含城市、岗位、年份、来源口径） |
+| `knowledge/compliance/` | 权益与合规 | **劳动法规与认定规则库**：合同要件、试用期上限、社保缴纳义务、劳务派遣与外包认定标准、违约金与竞业限制边界、歧视性条款清单；每条规则含出处 |
+| `knowledge/stability/` | 组织与稳定 | 企业存续风险评估口径、UGC 评价可信度评级方法 |
+| `knowledge/chief/` | 汇总 | 冲突仲裁口径、三档结论判定阈值、红线优先原则 |
+
+规则库为**本地静态知识，不走联网检索**：法规条文稳定，本地化既快又避免检索到失效条文。法规名称、条款编号、生效状态必须随条目记录。
+
+缓存目录：`data/company_cache/`，条目含抓取时间与 TTL（默认 30 天）。
+
+---
+
+## 6. 评测与消融实验（本项目核心实证材料）
+
+### 6.1 测试集
+`eval/cases/*.json`：每个案例含输入材料（JD / 条款 / 企业线索）与**人工标注的标准风险点集合**（标注人、依据条款）。建议 15-20 例，覆盖：主体不一致、社保低缴、试用期违法、外包伪装、空白合同、宽竞业、加班无度、岗位名实不符等。
+
+### 6.2 指标（由 `eval/run_eval.py` 输出）
+- `risk_recall`：标准风险点被系统识别的比例（主指标）
+- `false_alarm_rate`：误报率
+- `redline_recall`：红线条目召回率（单独统计，红线漏检代价最高）
+- `expert_agreement`：与 HR 从业者 / 劳动法实务者独立判断的一致率
+- `coverage_rate`：四类议题被实质回答的比例
+- `p50_latency` / `p95_latency`：端到端耗时
+- `hallucination_count`：输出中出现但输入与知识库均无依据的企业事实条数（目标为 0）
+
+### 6.3 消融实验（`eval/ablation.py`）
+逐个关闭四个智能体各跑一轮，记录上述指标降幅，用于证明四个维度分工的必要性。**这是回答"为什么需要四个智能体"的直接证据，务必保留可复现脚本与结果表格。**
+
+---
+
+## 7. 运行模式
+
+- **演示模式（Mock）**：五个智能体均未配置 API Key 时自动进入，全部内容由本地模拟生成，不联网、不调模型，用于无密钥演示与冒烟测试。
+- **实模型模式**：配置任一 Key 后该智能体调用真实模型，未配置的继续走 Mock。
+- **离线优先**：外部检索失败、超时或关闭（`STABILITY_WEB_ENABLED=false`）时，系统必须能仅凭用户输入与本地知识库完成完整分析，并在 `data_gaps` 说明缺口。
+- **容错**：单个智能体调用失败或超时（硬超时 15 秒，重试 2 次）仅该智能体回退 Mock 或标注缺失，不导致整次分析失败。
+- **答辩现场建议**：`STABILITY_WEB_ENABLED=false` + 预抓取缓存，规避网络抖动。
+
+---
+
+## 8. 功能清单
+
+### 8.1 认证与数据隔离
+- 注册：账号 3-32 位中英文、数字或下划线，密码 6-128 位，重复注册返回 409
+- 登录：账号或密码错误返回 401，成功下发 HttpOnly、SameSite=Lax 会话 Cookie（`zxh_sid`），有效期 30 天
+- 登出清除 Cookie；`GET /api/auth/me` 返回当前用户；未登录访问受保护接口一律 401
+- 数据隔离：所有 offer 记录、批红结论、追问反馈均按 `user_id` 存于 SQLite，账号间互不可见
+- 隐私：用户输入的身份证号、联系方式等敏感字段入库前脱敏，导出功能默认隐藏（见第 12 节）
+
+### 8.2 新建分析
+- 必填校验：JD 为空时前端拦截并提示"请先粘贴岗位描述"，不调用任何模型
+- 提交后进入分析页，展示实时进度：结构化抽取 -> 外部核实 -> 四路票拟 -> 交叉质询 -> 汇总，控制台显示各智能体日志
+
+### 8.3 独立票拟
+每位智能体拥有独立 System Prompt 与独立模型配置，且只检索自身知识库目录，保持立场独立与专业偏向。票拟要求：紧扣该维度、分条陈述、每条给出依据与置信度、明确本方倾向、篇幅 200-400 字、禁止越界给其他维度的结论。
+
+### 8.4 历史案例检索
+生成前在**当前用户**已批红的历史记录中做相似匹配（岗位类别、企业性质、用工形式、风险标签），最多取 3 条，将案例要点与用户当时的处置结论注入智能体提示词。未命中相似案例时回退到该用户最近的已批红记录。
+
+### 8.5 用户画像（处置偏好）
+- 用户选定处置策略后记录 `choice_key` / `choice_name` 并回写该记录
+- 后续汇总时将该用户历史偏好作为 hint 注入 `chief`，仅影响排序与措辞，**不得影响风险等级与红线判定**
+- 支持偏好占比统计（例如"该用户过往 60% 的选择为有条件入职"）
+
+### 8.6 用户批红
+- 对待决记录提交批红：`accept` / `hold` / `decline` + 批注；重复提交返回 409；状态置 `ruled` 并记录时间
+- 支持回填追问清单的实际答复，回填后可发起一次增量复核（复用同一记录，不新建）
+
+### 8.7 历史列表与详情
+- 列表：按创建时间倒序，显示岗位、企业名称、三档结论、红线数、批红结果、时间，限 100 条，仅本用户数据
+- 详情：完整展示输入材料、四路票拟、质询记录、汇总结论、证据链、信息缺口、外部核实结果、批红与回填答复
+
+### 8.8 运行监控
+`GET /api/health` 返回运行模式（mock / live）、辩论轮数、各智能体配置状态与模型名、缓存命中率、外部检索开关状态。
+
+---
+
+## 9. 快速开始
+
+```bash
+# 1. 进入项目目录
+cd "/你的项目路径/multiple agents"
 
 # 2. 创建并激活虚拟环境
-py -m venv .venv
-.venv\Scripts\Activate.ps1
+python3 -m venv .venv
+source .venv/bin/activate          # Windows PowerShell: .venv\Scripts\Activate.ps1
 
 # 3. 安装依赖
 pip install --upgrade pip
 pip install -r requirements.txt
 
 # 4. 配置环境变量（不配置则进入演示 Mock 模式）
-copy .env.example .env
-# 编辑 .env，填入 DeepSeek / 通义千问等的 API Key
+cp .env.example .env               # Windows: copy .env.example .env
+# 编辑 .env，按需填入 OpenAI 兼容协议的模型 Key
 
 # 5. 启动服务
 python -m uvicorn app.main:app --reload
 
-# 6. 浏览器打开
-# http://127.0.0.1:8000
+# 6. 浏览器打开 http://127.0.0.1:8000
 ```
 
-## 分 Agent 大模型配置
+首次打开即登录页，注册登录后进入分析台；未配置 Key 时右上角显示"演示模式"，可直接走通完整流程。
 
-系统支持四个分析师与决策汇总**各自独立**配置 API Key、Base URL、模型。未单独配置的 Agent 回退到全局默认配置；全部未配置时进入演示模式。
+---
 
-在 `.env` 中按以下形式配置（示例：合规与风险用 DeepSeek，可行与财政影响用通义千问）：
+## 10. 环境变量
 
-```env
-# 全局兜底
-LLM_API_KEY=
-LLM_BASE_URL=https://api.deepseek.com/v1
-LLM_MODEL=deepseek-chat
-
-# 合规分析师 —— DeepSeek
-AGENT_COMPLIANCE_API_KEY=sk-your-deepseek-key
-AGENT_COMPLIANCE_BASE_URL=https://api.deepseek.com/v1
-AGENT_COMPLIANCE_MODEL=deepseek-chat
-
-# 可行分析师 —— 通义千问
-AGENT_FEASIBILITY_API_KEY=sk-your-qwen-key
-AGENT_FEASIBILITY_BASE_URL=https://dashscope.aliyuncs.com/compatible-mode/v1
-AGENT_FEASIBILITY_MODEL=qwen-plus
-
-# 风险分析师 —— DeepSeek
-AGENT_RISK_API_KEY=sk-your-deepseek-key
-AGENT_RISK_BASE_URL=https://api.deepseek.com/v1
-AGENT_RISK_MODEL=deepseek-chat
-
-# 财政影响分析师 —— 通义千问
-AGENT_IMPACT_API_KEY=sk-your-qwen-key
-AGENT_IMPACT_BASE_URL=https://dashscope.aliyuncs.com/compatible-mode/v1
-AGENT_IMPACT_MODEL=qwen-plus
-
-# 决策汇总 —— DeepSeek（汇总与建议）
-AGENT_CHIEF_API_KEY=sk-your-deepseek-key
-AGENT_CHIEF_BASE_URL=https://api.deepseek.com/v1
-AGENT_CHIEF_MODEL=deepseek-chat
-```
-
-## 知识库与提示词注入
-
-专业度与回答偏向通过两层机制区分：
-
-### 1. 人设提示词（System Prompt）
-
-在 `app/agents/personas.py` 中，四个分析师分别拥有不同的 `angle` 与 `focus`：
-
-| Agent | 职掌角度 | 专业偏向 |
+### 全局兜底（各智能体未单独配置时回退）
+| 变量 | 说明 | 默认值 |
 |---|---|---|
-| 林分析师（compliance） | 合规与法务视角 | 工商税务合规、资质许可、合同与用工法规、经营红线 |
-| 沈分析师（feasibility） | 经营与可行视角 | 资金人力时间资源、落地步骤可操作性、投入产出比 |
-| 赵分析师（risk） | 经营风险视角 | 市场与资金链风险、债务违约、竞争与合规处罚 |
-| 顾分析师（impact） | 公司财政影响视角 | 企业成本收益、现金流、税负与融资、投资回报 |
+| `LLM_API_KEY` | 全局默认 API Key | (空) |
+| `LLM_BASE_URL` | 全局默认 Base URL | `https://api.deepseek.com/v1` |
+| `LLM_MODEL` | 全局默认模型 | `deepseek-chat` |
 
-决策汇总（chief）负责汇总共识与分歧，形成综合建议，不替用户决断。
+### 各智能体独立配置（留空回退全局；KEY 取 `JOB` / `COMP` / `COMPLIANCE` / `STABILITY` / `CHIEF`）
+每个 KEY 对应三项：`AGENT_<KEY>_API_KEY`、`AGENT_<KEY>_BASE_URL`、`AGENT_<KEY>_MODEL`。
+示例：`AGENT_COMPLIANCE_API_KEY`（权益合规智能体 Key）、`AGENT_STABILITY_MODEL`（组织稳定智能体模型）。不同智能体可混用不同供应商，只要遵循 OpenAI 兼容协议。
 
-### 2. 知识库文件（知识注入）
+### 其他
+| 变量 | 说明 | 默认值 |
+|---|---|---|
+| `DEBATE_ROUNDS` | 交叉质询轮数，0 表示跳过 | `1` |
+| `LLM_MAX_TOKENS` | 单次模型最大输出 token | `1500` |
+| `LLM_TIMEOUT_SEC` | 单模型调用硬超时 | `15` |
+| `AGENT_PARALLEL` | 四路票拟是否并行执行 | `true` |
+| `STABILITY_WEB_ENABLED` | 组织稳定智能体是否允许外部检索 | `true`（答辩建议设为 `false`） |
+| `WEB_TIMEOUT_SEC` | 外部检索超时，超时即降级并记入 `data_gaps` | `8` |
+| `WEB_MAX_QUERIES` | 单次分析的外部检索次数上限 | `3` |
+| `CACHE_TTL_DAYS` | 企业公开信息缓存有效期 | `30` |
+| `DB_PATH` | SQLite 路径 | `data/cabinet.db` |
+| `KNOWLEDGE_DIR` | 知识库根目录 | `knowledge` |
 
-在 `knowledge/<agent_key>/` 目录下放置 `.md` 文件，系统会按决策问题关键词检索并注入到该 Agent 的 System Prompt 中：
+**部署注意**：容器部署请挂载持久化卷到 `/data` 并设 `DB_PATH=/data/cabinet.db`，否则重新部署数据丢失。
 
+---
+
+## 11. 接口文档
+
+前缀 `/api`，涉及用户数据的接口需登录并携带会话 Cookie。
+
+| 接口 | 方法 | 说明 | 需登录 |
+|---|---|---|---|
+| `/api/health` | GET | 健康检查：模式、辩论轮数、智能体配置、缓存命中、检索开关 | 否 |
+| `/api/auth/register` | POST | 注册 | 否 |
+| `/api/auth/login` | POST | 登录，下发 Cookie | 否 |
+| `/api/auth/logout` | POST | 登出 | 否 |
+| `/api/auth/me` | GET | 当前用户 | 是 |
+| `/api/analyses` | POST | 提交 offer 材料，返回票拟、质询、汇总结论 | 是 |
+| `/api/analyses` | GET | 历史分析列表（本用户，倒序） | 是 |
+| `/api/analyses/{id}` | GET | 单条详情（含证据链、信息缺口） | 是 |
+| `/api/analyses/{id}/ruling` | POST | 批红（`accept` / `hold` / `decline` + 批注） | 是 |
+| `/api/analyses/{id}/choice` | POST | 记录用户所选处置策略 | 是 |
+| `/api/analyses/{id}/answers` | POST | 回填追问清单答复，触发增量复核 | 是 |
+| `/api/companies/lookup` | GET | 查询企业公开信息与缓存命中情况 | 是 |
+
+响应示例（分析详情）：
+```json
+{
+  "id": "a1b2c3d4",
+  "job_title": "海外运营培训生",
+  "company_hint": "某跨境电商有限公司",
+  "status": "pending",
+  "verdict": "conditional",
+  "veto_flags": [
+    { "agent_key": "compliance", "level": "redline", "issue": "劳动合同签约方与实际用工方不一致", "basis": "用户在 offer 中提供的签约主体与工作地点所属主体名称不同" }
+  ],
+  "risk_levels": {
+    "redline": ["用工主体不一致"],
+    "high": ["试用期工资约定为转正后 60%，低于法定下限"],
+    "notice": ["绩效奖金发放条件表述模糊"],
+    "unknown": ["企业是否按实际工资为基数缴纳社保：材料未载明"]
+  },
+  "questions": [
+    { "order": 1, "ask_to": "HR", "question": "劳动合同的签约主体全称是什么？", "why": "决定劳动关系相对方与后续维权对象", "bad_answer_signal": "回避或答非所问" }
+  ],
+  "opinions": [
+    { "agent_key": "job", "agent_name": "岗位与发展", "angle": "岗位真实性与成长空间", "content": "一、……", "confidence": "medium" },
+    { "agent_key": "comp", "agent_name": "薪酬与成本", "angle": "真实收入与隐性成本", "content": "一、……", "confidence": "high" },
+    { "agent_key": "compliance", "agent_name": "权益与合规", "angle": "合同与用工形式风险", "content": "一、……", "veto": true, "confidence": "high" },
+    { "agent_key": "stability", "agent_name": "组织与稳定", "angle": "企业存续与工作环境", "content": "一、……", "confidence": "low" }
+  ],
+  "debate": [
+    { "round": 1, "agent_key": "compliance", "against": "job", "issue": "发展性不能抵消用工形式风险", "content": "……", "revised": false }
+  ],
+  "advice": {
+    "summary": "核心矛盾集中在岗位成长性可接受，但用工主体与试用期条款存在实质合规问题。",
+    "consensus": ["需书面确认签约主体", "试用期条款须整改后再评估"],
+    "conflicts": [
+      { "issue": "是否值得为成长性接受当前用工形式", "positions": "岗位与发展认为可谈；权益与合规认为不可谈" }
+    ],
+    "conditional_advice": "若签约主体一致且试用期工资不低于法定下限，可转为有条件入职。",
+    "action_plan": ["向 HR 索取签约主体全称并核对统一社会信用代码", "要求书面说明绩效规则"],
+    "plans": [
+      { "key": "accept", "name": "接受入职", "condition": "红线条目全部消除", "summary": "……" },
+      { "key": "conditional", "name": "追问后再定", "condition": "按追问清单取得书面答复后复评", "summary": "……" },
+      { "key": "decline", "name": "放弃该 offer", "condition": "红线不可整改或企业拒绝说明", "summary": "……" }
+    ]
+  },
+  "evidence_chain": [
+    { "conclusion": "试用期条款存在违法风险", "agent_key": "compliance", "evidence": "offer 载明试用期六个月、工资为转正后 60%", "evidence_type": "fact", "rule_ref": "knowledge/compliance/probation.md", "confidence": "high" }
+  ],
+  "data_gaps": [
+    { "item": "企业社保缴纳基数", "reason": "材料未载明，外部检索未核实" }
+  ],
+  "external_facts": { "source": "cache", "fetched_at": "2026-11-20T10:00:00+08:00" },
+  "context_cases": [],
+  "ruling": null,
+  "chosen_plan": null,
+  "created_at": "2026-12-03T17:00:00+08:00"
+}
 ```
-knowledge/
-  compliance/    合规与政策依据
-  feasibility/   执行可行性依据
-  risk/          风险评估依据
-  impact/        公司财政影响依据
-  chief/         决策汇总与建议参考
-```
 
-示例文件已预置，你可按实际业务领域替换或扩充。每个 Agent 只会检索**自身目录**下的知识，从而保持专业回答的独立性与偏向性。
+---
 
-## 运行模式
-
-- **演示模式（Mock）**：未配置任何 API Key 时自动进入，所有内容由本地模拟生成，不调用外部网络，可直接看效果。
-- **实模型模式**：配置 `.env` 中的 API Key 后，四个分析师与决策汇总将分别调用配置的大模型 API，知识库内容会作为上下文注入。
-
-## 接口
-
-| 接口 | 说明 |
-|---|---|
-| `GET /api/health` | 健康检查，返回各 Agent 模型配置状态 |
-| `POST /api/decisions` | 提交决策（问题+背景），返回讨论与综合建议 |
-| `GET /api/decisions` | 历史决策列表 |
-| `GET /api/decisions/{id}` | 单条决策详情 |
-| `POST /api/decisions/{id}/ruling` | 裁决（通过/驳回/修改） |
-
-## 项目结构
+## 12. 项目结构
 
 ```
 app/
-  config.py          全局与 per-Agent 大模型配置
-  llm.py             多客户端 LLM 管理器（按 Agent key 分发）
-  graph.py           LangGraph 编排：检索→四Agent并行分析→讨论→汇总→入库
+  main.py             FastAPI 入口，挂载路由与静态资源
+  config.py           全局与 per-Agent 配置、联网开关、超时与缓存 TTL
+  llm.py              多客户端 LLM 管理器，按 Agent key 分发；硬超时 + 重试 + Mock 回退
+  ingest.py           输入结构化抽取：JD / 合同条款 / 企业线索 -> 统一字段
+  datasvc.py          数据获取层：缓存优先 -> 外部检索（仅 stability 使用）-> 超时降级并记 gaps
+  graph.py            LangGraph 编排：抽取 -> 取数 -> 四 Agent 并行票拟 -> 质询 -> 汇总 -> 持久化
+  api.py              路由（认证 / 分析 / 批红 / 处置选择 / 答复回填 / 企业查询）
+  auth.py             PBKDF2 密码哈希 + 服务端会话 + Cookie 鉴权
+  schemas.py          Pydantic 模型（含 verdict、risk_levels、questions、evidence_chain、data_gaps）
   agents/
-    personas.py      四个分析师人设定义
-    analyst.py       分析Agent：草拟意见、讨论回应（支持知识库注入）
-    chief.py         决策汇总：汇总共识/分歧、生成综合建议 JSON
-  knowledge/store.py 文件型知识库（关键词检索 .md）
-  memory/store.py    SQLite 决策持久化
-  api.py             FastAPI 接口
-  main.py            应用入口
-frontend/            Web 前端（左侧导航 + 三分页）
-knowledge/           各 Agent 知识库 .md 文件
+    personas.py       四智能体人设与边界定义（含禁止越界条款、compliance 的 veto 声明）
+    analyst.py        票拟与质询（知识库注入、置信度自评、Mock 回退）
+    chief.py          汇总：覆盖校验、冲突保留、三档结论、证据链、追问清单、红线不可降级约束
+    rules.py          红线优先与结论判定规则（verdict 与 veto_flags 的一致性校验）
+  knowledge/
+    store.py          文件型知识库，按 Agent key 检索 .md 片段
+    job/ comp/ compliance/ stability/ chief/
+  memory/
+    store.py          SQLite：用户、会话、分析记录、批红、处置偏好、答复回填
+dataset/
+  salary/             市场薪酬区间数据集（城市、岗位、分位、年份、口径、来源）
+data/
+  company_cache/      企业公开信息缓存（含抓取时间与 TTL）
+  cabinet.db          运行时数据库
+eval/
+  cases/              标注风险点的测试案例（JSON）
+  experts/            专家独立判断标注结果
+  run_eval.py         指标计算：风险召回、误报、红线召回、专家一致率、耗时、幻觉计数
+  ablation.py         消融实验：逐个关闭智能体后的指标降幅
+scripts/
+  build_cache.py      预抓取目标企业公开信息，生成缓存
+  smoke_test.py       无 Key 跑一轮完整分析并持久化
+  e2e_check.py        端到端：提交 -> 查询 -> 批红 -> 回填答复
+frontend/
+  index.html          分析台主页（新建分析 / 分析结果 / 历史记录）
+  app.js              分页、进度流式渲染、结论与证据链展示、批红、答复回填
+  styles.css          主样式
+  start.html / hero.html  品牌页
+  css/ js/            品牌页样式与动效脚本
+.env.example          环境变量模板
+requirements.txt      运行时依赖（锁定版本）
+railway.toml          部署清单
 ```
+
+---
+
+## 13. 技术栈
+
+| 层 | 技术 | 版本 |
+|---|---|---|
+| 后端框架 | FastAPI | 0.165.0 |
+| 服务器 | Uvicorn | 0.55.0 |
+| 工作流编排 | LangGraph（并行节点 + 条件边） | 1.2.24 |
+| 模型客户端 | OpenAI Python SDK（兼容 OpenAI 协议） | 3.60.0 |
+| 数据校验 | Pydantic | 2.14.4 |
+| 环境变量 | python-dotenv | 1.2.4 |
+| 数据库 | SQLite（文件型） | - |
+| 前端 | 原生 HTML/CSS/JS，CDN 图标（ph-* 类） | - |
+
+---
+
+## 14. 测试
+
+- `scripts/smoke_test.py`：无 Key 以 Mock 跑完抽取 -> 取数 -> 票拟 -> 质询 -> 汇总 -> 持久化
+- `scripts/e2e_check.py`：维持 Cookie 会话，验证提交 -> 查询 -> 批红 -> 回填答复全链路
+- `eval/run_eval.py`：在标注测试集上输出全部指标，含幻觉计数与耗时分布
+- `eval/ablation.py`：消融实验，输出各智能体的贡献降幅表
+
+```bash
+.venv/bin/python scripts/smoke_test.py
+.venv/bin/python scripts/e2e_check.py
+.venv/bin/python eval/run_eval.py --cases eval/cases
+.venv/bin/python eval/ablation.py --cases eval/cases
+```
+
+一致性校验必须通过：存在 `veto_flags` 时 `verdict` 不得为 `recommend`；`risk_levels.unknown` 非空时结论必须附条件；`evidence_chain` 中 `evidence_type` 为 `missing` 的条目不得出现在任何确定性结论的依据里。
+
+---
+
+## 15. 注意事项与边界
+
+- **只票拟不批红**：系统输出为风险提示与决策依据，**不构成法律意见**，最终是否入职由用户本人判断并批红，系统不留存评判性结论。
+- **禁止对企业作结论性贬损或排名**：仅陈述公开事实、材料中的条款问题与需核实事项，输出形态为"风险提示 + 追问清单"，不输出"黑心企业""千万别去"类评价，规避名誉权风险。
+- **数据来源合法性**：外部信息只取政府公开渠道与用户自愿提供的材料；UGC 类内容仅作低置信度参考，不作为主数据源，不做批量抓取。
+- **隐私保护**：用户敏感字段入库脱敏，历史导出默认隐藏，账号间数据严格隔离。
+- **禁止编造**：企业事实必须能追溯到用户输入、缓存或检索结果；无依据时写入 `data_gaps`，宁可留白。
+- 会话 Cookie 的 `secure` 默认 `False`，适配自托管 HTTP；生产强制 HTTPS 时在 `app/auth.py` 将 `COOKIE_SECURE` 置为 `True`。
+- 各智能体 Key 可混用不同供应商，只要兼容 OpenAI 协议。
