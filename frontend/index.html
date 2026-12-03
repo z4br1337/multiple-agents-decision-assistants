@@ -4,8 +4,8 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Agent决策辅助平台 · 多Agent决策辅助系统</title>
-<link rel="stylesheet" href="/static/styles.css?v=3" />
-<link rel="stylesheet" href="/static/css/hero-start.css?v=3" />
+<link rel="stylesheet" href="/static/styles.css?v=5" />
+<link rel="stylesheet" href="/static/css/hero-start.css?v=5" />
 <!-- 图标库：异步加载，不阻塞页面核心脚本（国内网络下 unpkg 偶发慢） -->
 <script async src="https://unpkg.com/@phosphor-icons/web"></script>
 </head>
@@ -13,31 +13,60 @@
 
 <!-- ===== 登录页（首屏门禁，按账号分离数据） ===== -->
 <div id="login-page">
-  <div class="login-card">
-    <div class="login-brand">
-      <div class="login-avatar"><img src="/static/hero-character.jpg?v=2" alt="元小芳" /></div>
-      <h1 class="login-logo">元小芳</h1>
-      <p class="login-subtitle">多智能体协同决策辅助平台</p>
-    </div>
-    <form id="login-form" class="login-form" autocomplete="on">
-      <label class="login-field">
-        <span class="login-label">用户名</span>
-        <input id="login-username" name="username" type="text" placeholder="请输入用户名"
-               autocomplete="username" autofocus required />
-      </label>
-      <label class="login-field">
-        <span class="login-label">密码</span>
-        <input id="login-password" name="password" type="password" placeholder="请输入密码"
-               autocomplete="current-password" required />
-      </label>
-      <p id="login-error" class="login-error hidden" role="alert"></p>
-      <button id="login-submit" type="submit" class="login-btn">登 录</button>
-    </form>
-    <p class="login-switch">
-      <span id="login-switch-text">没有账号？</span>
-      <button id="login-switch-btn" type="button" class="login-link">立即注册</button>
-    </p>
-    <p class="login-foot">登录后，您的决策记录将按账号独立保存</p>
+  <div class="login-split">
+    <!-- 左：登录 / 注册表单 -->
+    <section class="login-panel">
+      <div class="login-panel-inner">
+        <header class="login-head">
+          <span class="login-logo">元小芳</span>
+          <h1 id="login-welcome-title" class="login-welcome">欢迎回来</h1>
+          <p id="login-welcome-sub" class="login-subtitle">登录后，您的决策记录将按账号独立保存</p>
+        </header>
+        <form id="login-form" class="login-form" autocomplete="on">
+          <div class="login-field">
+            <label class="login-label" for="login-username">用户名</label>
+            <input id="login-username" name="username" type="text" placeholder="请输入用户名"
+                   autocomplete="username" autofocus required />
+          </div>
+          <div class="login-field">
+            <label class="login-label" for="login-password">密码</label>
+            <div class="login-pw">
+              <input id="login-password" name="password" type="password" placeholder="请输入密码"
+                     autocomplete="current-password" required />
+              <button id="login-toggle-pw" type="button" class="login-pw-toggle"
+                      aria-label="显示密码" aria-pressed="false">
+                <span class="ph ph-eye"></span>
+              </button>
+            </div>
+          </div>
+          <p id="login-error" class="login-error hidden" role="alert"></p>
+          <button id="login-submit" type="submit" class="login-btn">登 录</button>
+        </form>
+        <p class="login-switch">
+          <span id="login-switch-text">没有账号？</span>
+          <button id="login-switch-btn" type="button" class="login-link">立即注册</button>
+        </p>
+      </div>
+    </section>
+
+    <!-- 右：品牌视觉（沿用白红主题的红色抽象面板） -->
+    <aside class="login-visual" aria-hidden="true">
+      <div class="login-visual-art"></div>
+      <div class="login-visual-cards">
+        <div class="login-fact">
+          <span class="ph ph-users-three"></span>
+          <div><strong>四位分析师</strong><p>合规、经营、风险、财政影响，多角度独立推演</p></div>
+        </div>
+        <div class="login-fact">
+          <span class="ph ph-shield-check"></span>
+          <div><strong>按账号隔离</strong><p>决策记录独立保存，安全、可追溯</p></div>
+        </div>
+        <div class="login-fact">
+          <span class="ph ph-gavel"></span>
+          <div><strong>用户裁决</strong><p>平台仅供参考，最终决定权始终在您</p></div>
+        </div>
+      </div>
+    </aside>
   </div>
 </div>
 
@@ -100,27 +129,34 @@
   <main class="content">
     <!-- 分页 1：新建决策 -->
     <section class="page" id="page-input">
-      <div class="panel-head">
-        <h2>新建决策</h2>
-        <span class="badge" id="status-pill">待输入</span>
+      <div class="decision-hero">
+        <header class="decision-head">
+          <span class="decision-eyebrow" id="status-pill">待输入</span>
+          <h1 class="decision-title">发起一次新的决策</h1>
+          <p class="decision-sub">四个分析师将从合规、经营、风险、财政影响四个角度独立推演，讨论后汇总为建议，最终由您裁决。</p>
+        </header>
+
+        <div class="decision-card">
+          <label class="decision-main" for="question">
+            <textarea id="question" rows="5" placeholder="描述您要决策的问题，例如：是否值得投入约 20 万元升级门店堂食与外卖形象，以应对周边竞争？"></textarea>
+          </label>
+          <div class="decision-toolbar">
+            <label class="decision-bg-field" for="background">
+              <span class="ph ph-note-pencil"></span>
+              <textarea id="background" rows="1" placeholder="补充背景资料（选填，供分析师参考）"></textarea>
+            </label>
+            <button id="submit-btn" class="btn-primary decision-submit"><span class="ph ph-paper-plane-tilt"></span> 提交决策</button>
+          </div>
+        </div>
+
+        <div class="decision-foot">
+          <label class="decision-chip" for="enable-debate">
+            <input type="checkbox" id="enable-debate" checked />
+            <span>本次开启 Agent 讨论</span>
+          </label>
+        </div>
+        <p id="error-msg" class="error decision-error hidden"></p>
       </div>
-      <label class="field">
-        <span class="label">决策问题（您要决策的问题）</span>
-        <textarea id="question" rows="4" placeholder="例如：是否为王家村引入外部企业投资建设农产品加工厂？"></textarea>
-      </label>
-      <label class="field">
-        <span class="label">背景资料（选填，供四个分析师参考）</span>
-        <textarea id="background" rows="3" placeholder="相关背景、约束条件、已有信息……"></textarea>
-      </label>
-      <p class="hint">提交后，四个分析师将分别从不同角度分析，随后进入讨论环节，由决策汇总为建议，供您裁决。</p>
-      <div class="submit-row">
-        <button id="submit-btn" class="btn-primary">提交决策</button>
-        <label class="debate-toggle" for="enable-debate">
-          <input type="checkbox" id="enable-debate" checked />
-          <span>本次开启 Agent 讨论</span>
-        </label>
-      </div>
-      <p id="error-msg" class="error hidden"></p>
     </section>
 
     <!-- 分页 2：生成分析 -->
@@ -241,6 +277,6 @@
 <script defer src="/static/js/hero-typewriter.js?v=2"></script>
 <script defer src="/static/js/hero-pills.js?v=2"></script>
 <script defer src="/static/js/hero-nav.js?v=2"></script>
-<script src="/static/app.js?v=2"></script>
+<script src="/static/app.js?v=4"></script>
 </body>
 </html>

@@ -544,6 +544,10 @@ function setAuthMode(mode) {
   if (sb) sb.textContent = isLogin ? "立即注册" : "去登录";
   const pw = $("login-password");
   if (pw) pw.setAttribute("autocomplete", isLogin ? "current-password" : "new-password");
+  const wt = $("login-welcome-title");
+  if (wt) wt.textContent = isLogin ? "欢迎回来" : "创建账号";
+  const ws = $("login-welcome-sub");
+  if (ws) ws.textContent = isLogin ? "登录后，您的决策记录将按账号独立保存" : "注册后，您的决策记录将按新账号独立保存";
   hideLoginError();
 }
 
@@ -611,7 +615,15 @@ async function submitAuth() {
 async function doLogout() {
   try { await fetch(BASE + "/api/auth/logout", { method: "POST" }); } catch (_) { /* 忽略 */ }
   const up = $("login-username"); if (up) up.value = "";
-  const pp = $("login-password"); if (pp) pp.value = "";
+  const pp = $("login-password");
+  if (pp) { pp.value = ""; pp.type = "password"; }
+  const pt = $("login-toggle-pw");
+  if (pt) {
+    pt.setAttribute("aria-pressed", "false");
+    pt.setAttribute("aria-label", "显示密码");
+    const ic = pt.querySelector(".ph");
+    if (ic) { ic.classList.add("ph-eye"); ic.classList.remove("ph-eye-slash"); }
+  }
   if ($("login-submit")) $("login-submit").textContent = "登 录";
   showLoginPage();
   setAuthMode("login");
@@ -632,6 +644,22 @@ async function initAuth() {
 function initAuthUI() {
   const form = $("login-form");
   if (form) form.addEventListener("submit", (e) => { e.preventDefault(); submitAuth(); });
+  const pwToggle = $("login-toggle-pw");
+  if (pwToggle) {
+    pwToggle.addEventListener("click", () => {
+      const pw = $("login-password");
+      if (!pw) return;
+      const show = pw.type === "password";
+      pw.type = show ? "text" : "password";
+      pwToggle.setAttribute("aria-pressed", String(show));
+      pwToggle.setAttribute("aria-label", show ? "隐藏密码" : "显示密码");
+      const icon = pwToggle.querySelector(".ph");
+      if (icon) {
+        icon.classList.toggle("ph-eye", !show);
+        icon.classList.toggle("ph-eye-slash", show);
+      }
+    });
+  }
   const sw = $("login-switch-btn");
   if (sw) sw.addEventListener("click", () => setAuthMode(authMode === "login" ? "register" : "login"));
   const lo = $("logout-btn");

@@ -6,26 +6,27 @@
 
 :root {
   --bg: #ffffff;
-  --surface: #f8fafc;
-  --surface-elev: #f1f5f9;
-  --line: #e2e8f0;
-  --line-bright: #cbd5e1;
+  --surface: #faf6f6;
+  --surface-elev: #f4ecec;
+  --line: #efe0e0;
+  --line-bright: #e4d2d2;
 
-  --ink: #0f172a;
-  --ink-soft: #64748b;
-  --ink-muted: #94a3b8;
+  --ink: #171a21;
+  --ink-soft: #6b7488;
+  --ink-muted: #9aa1b1;
 
-  --accent: #dc2626;        /* 统一强调色：深猩红 */
+  --accent: #dc2626;        /* 统一强调色：深猩红（与登录页一致） */
   --accent-glow: #ef4444;
-  --accent-dim: #7f1d1d;
+  --accent-dim: #991b1b;
   --accent-text: #ffffff;
 
   --danger: #dc2626;
   --warn: #d97706;
   --ok: #16a34a;
 
-  --radius: 0;              /* 统一为直角终端风，不混合圆角 */
+  --radius: 0;              /* 面板/输入等容器保持直角 */
   --radius-sm: 0;
+  --btn-radius: 12px;       /* 按钮统一圆角，与登录页主按钮一致 */
 
   --shadow: 0 0 0 1px var(--line);
   --shadow-sm: 0 0 0 1px #e2e8f0;
@@ -138,7 +139,7 @@ body {
   padding: 9px 10px;
   background: transparent;
   border: 1px solid transparent;
-  border-radius: var(--radius);
+  border-radius: var(--btn-radius);
   color: var(--ink-soft);
   font-size: 13.5px;
   font-family: inherit;
@@ -274,18 +275,19 @@ button {
   justify-content: center;
   gap: 6px;
   padding: 10px 20px;
-  background: var(--accent);
+  background: linear-gradient(92deg, #ef4444 0%, #dc2626 100%);
   border: 1px solid var(--accent);
   color: #ffffff;
   font-size: 13.5px;
   font-weight: 700;
   font-family: var(--font-mono);
   letter-spacing: 0.06em;
-  border-radius: var(--radius-sm);
+  border-radius: var(--btn-radius);
+  box-shadow: 0 10px 22px rgba(220, 38, 38, 0.26);
   white-space: nowrap;
 }
-.btn-primary:hover { background: var(--accent-glow); border-color: var(--accent-glow); }
-.btn-primary:active { transform: translateY(-1px); }
+.btn-primary:hover { filter: brightness(1.05); box-shadow: 0 12px 26px rgba(220, 38, 38, 0.40); }
+.btn-primary:active { transform: translateY(1px); }
 .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
 .btn-ghost {
   display: inline-flex;
@@ -297,7 +299,7 @@ button {
   color: var(--ink-soft);
   font-size: 12.5px;
   font-family: var(--font-mono);
-  border-radius: var(--radius-sm);
+  border-radius: var(--btn-radius);
   white-space: nowrap;
 }
 .btn-ghost:hover { border-color: var(--accent); color: var(--accent-glow); }
@@ -307,7 +309,7 @@ button {
   color: var(--ink);
   font-size: 12.5px;
   font-family: var(--font-mono);
-  border-radius: var(--radius-sm);
+  border-radius: var(--btn-radius);
   background: var(--surface-elev);
   margin-right: 8px;
   white-space: nowrap;
@@ -630,7 +632,7 @@ button {
 }
 .opinion-card:hover {
   border-color: var(--accent);
-  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
+  box-shadow: 0 6px 20px rgba(153, 27, 27, 0.08);
 }
 .opinion-card.expanded { border-color: var(--accent); }
 .opinion-head {
@@ -889,6 +891,7 @@ button {
 .plan-name { font-size: 16px; font-weight: 700; color: var(--ink); }
 .plan-select-btn {
   border: 1px solid var(--accent); color: var(--accent); background: #fff;
+  border-radius: var(--btn-radius);
   font-size: 12px; padding: 5px 10px; cursor: pointer; white-space: nowrap; flex-shrink: 0;
   transition: background var(--trans-dur), color var(--trans-dur), opacity var(--trans-dur);
 }
@@ -926,8 +929,139 @@ button {
 /* ===== 讨论辩论折叠 ===== */
 .debate-block .block-toggle {
   border: 1px solid var(--line-bright); background: #fff; color: var(--accent);
+  border-radius: var(--btn-radius);
   font-size: 12px; padding: 4px 10px; cursor: pointer;
   transition: border-color var(--trans-dur), background var(--trans-dur), color var(--trans-dur);
 }
 .debate-block .block-toggle:hover { border-color: var(--accent); background: var(--accent); color: #fff; }
 .debate-block.collapsed .collapsible { display: none; }
+
+/* ===== 新建决策页：居中指令式布局（保留白红配色） ===== */
+#page-input {
+  max-width: none;
+  min-height: calc(100dvh - 140px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+.decision-hero { width: 100%; max-width: 760px; margin: 0 auto; }
+.decision-head { text-align: center; margin-bottom: 26px; }
+.decision-eyebrow {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: var(--accent);
+  background: rgba(220, 38, 38, 0.08);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 3px 14px;
+  margin-bottom: 18px;
+}
+.decision-title {
+  margin: 0;
+  font-size: clamp(26px, 3.2vw, 38px);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.18;
+  color: var(--ink);
+}
+.decision-sub {
+  margin: 14px auto 0;
+  max-width: 54ch;
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--ink-soft);
+}
+
+.decision-card {
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 18px 50px rgba(153, 27, 27, 0.10), 0 2px 8px rgba(153, 27, 27, 0.05);
+  overflow: hidden;
+  transition: border-color var(--trans-dur), box-shadow var(--trans-dur);
+}
+.decision-card:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 18px 50px rgba(153, 27, 27, 0.14), 0 0 0 3px rgba(220, 38, 38, 0.12);
+}
+#page-input .decision-main { display: block; }
+#page-input textarea#question {
+  display: block;
+  width: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.7;
+  padding: 22px 22px 10px;
+  min-height: 140px;
+  resize: none;
+  border-radius: 0;
+}
+#page-input textarea#question::placeholder { color: var(--ink-muted); }
+
+.decision-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px 12px 18px;
+  border-top: 1px solid var(--line);
+}
+.decision-bg-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  color: var(--ink-muted);
+}
+.decision-bg-field > .ph { font-size: 17px; flex: none; }
+#page-input textarea#background {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 13.5px;
+  line-height: 1.5;
+  height: 40px;
+  padding: 10px 0;
+  resize: none;
+  border-radius: 0;
+}
+#page-input textarea#background::placeholder { color: var(--ink-muted); }
+.decision-submit { flex: none; gap: 8px; padding: 12px 22px; }
+
+.decision-foot { display: flex; justify-content: center; margin-top: 18px; }
+.decision-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 16px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 999px;
+  font-size: 13px;
+  color: var(--ink-soft);
+  cursor: pointer;
+  user-select: none;
+  transition: border-color var(--trans-dur), background var(--trans-dur), color var(--trans-dur);
+}
+.decision-chip:hover { border-color: var(--accent); color: var(--ink); }
+.decision-chip input { accent-color: var(--accent); width: 15px; height: 15px; }
+.decision-error { margin-top: 16px; text-align: center; color: var(--danger); }
+
+@media (max-width: 640px) {
+  #page-input { min-height: calc(100dvh - 120px); }
+  .decision-toolbar { flex-wrap: wrap; padding: 10px 12px 12px 14px; }
+  .decision-bg-field { flex-basis: 100%; }
+  .decision-submit { width: 100%; justify-content: center; }
+  #page-input textarea#question { min-height: 120px; font-size: 15px; padding: 18px 16px 8px; }
+}
