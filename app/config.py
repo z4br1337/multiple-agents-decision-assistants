@@ -1,5 +1,6 @@
 import os
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from dotenv import load_dotenv
 
@@ -76,6 +77,15 @@ class Settings:
         object.__setattr__(self, "agent_compliance", defaults["compliance"])
         object.__setattr__(self, "agent_stability", defaults["stability"])
         object.__setattr__(self, "agent_chief", defaults["chief"])
+
+        # 将相对路径绝对化到项目根，避免不同启动目录写入不同数据库文件
+        #（导致“注册后下次提示账号不存在”）
+        _project_root = Path(__file__).resolve().parents[1]
+        for _attr in ("db_path", "knowledge_dir", "company_cache_dir"):
+            _val = getattr(self, _attr)
+            _p = Path(_val)
+            if not _p.is_absolute():
+                object.__setattr__(self, _attr, str((_project_root / _p).resolve()))
 
     def _fallback(self) -> AgentLLMConfig:
         return AgentLLMConfig(

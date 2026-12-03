@@ -7,6 +7,89 @@ const escAttr = (s) => String(s).replace(/'/g, "&#39;");
 
 let currentId = null;
 
+/* ---------- 认证（按账号隔离） ---------- */
+let username = null;
+let isRegister = false;
+const loginPage = $("login-page");
+const loginForm = $("login-form");
+const loginSubmit = $("login-submit");
+const loginSwitchBtn = $("login-switch-btn");
+const loginSwitchText = $("login-switch-text");
+const loginWelcomeTitle = $("login-welcome-title");
+const loginWelcomeSub = $("login-welcome-sub");
+const loginError = $("login-error");
+const loginTogglePw = $("login-toggle-pw");
+const loginPassword = $("login-password");
+const currentUserEl = $("current-user");
+const logoutBtn = $("logout-btn");
+
+async function checkAuth() {
+  try {
+    const r = await fetch(`${BASE}/api/auth/me`, { credentials: "include" });
+    if (r.ok) {
+      const d = await r.json();
+      username = d.username || null;
+      if (currentUserEl) currentUserEl.textContent = username || "";
+      showWorkbench();
+      return;
+    }
+  } catch (_) { /* 未登录或服务未启动 */ }
+  showLogin();
+}
+
+function showLoginError(msg) {
+  if (!loginError) return;
+  loginError.textContent = msg || "";
+  loginError.classList.toggle("hidden", !msg);
+}
+
+async function doAuth(isReg) {
+  const u = $("login-username").value.trim();
+  const p = $("login-password").value;
+  if (!u || !p) { showLoginError("请填写用户名与密码"); return; }
+  try {
+    const endpoint = isReg ? "/api/auth/register" : "/api/auth/login";
+    const r = await fetch(`${BASE}${endpoint}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({ username: u, password: p }),
+    });
+    if (!r.ok) {
+      const e = await r.json().catch(() => ({}));
+      const fallback = isReg ? "注册失败" : "登录失败";
+      showLoginError(e.detail || fallback);
+      return;
+    }
+    await checkAuth();
+  } catch (_) {
+    showLoginError("网络错误，请确认后端服务已启动");
+  }
+}
+
+function showLogin() {
+  if (loginPage) loginPage.classList.remove("hidden");
+  const hero = $("hero-landing");
+  if (hero) hero.classList.add("hidden");
+  document.querySelectorAll(".nav-item").forEach(el => el.classList.remove("active"));
+  document.querySelectorAll(".page").forEach(el => el.classList.add("hidden"));
+  if (loginSubmit) loginSubmit.textContent = isRegister ? "注 册" : "登 录";
+  if (loginSwitchText) loginSwitchText.textContent = isRegister ? "已有账号？" : "没有账号？";
+  if (loginWelcomeTitle) loginWelcomeTitle.textContent = isRegister ? "创建账号" : "欢迎回来";
+  if (loginWelcomeSub) loginWelcomeSub.textContent = isRegister
+    ? "填写信息，注册后即可登录并保存您的决策记录"
+    : "登录后，您的决策记录将按账号独立保存";
+  if (loginError) { loginError.textContent = ""; loginError.classList.add("hidden"); }
+}
+
+function showWorkbench() {
+  if (loginPage) loginPage.classList.add("hidden");
+  const hero = $("hero-landing");
+  if (hero) hero.classList.remove("hidden");
+  if (currentUserEl) currentUserEl.textContent = username || "";
+  loadHealth();
+}
+
 /* ---------- 分页切换 ---------- */
 function showPage(page) {
   document.querySelectorAll(".page").forEach(el => el.classList.add("hidden"));
@@ -604,5 +687,28 @@ document.querySelectorAll(".block-toggle").forEach(btn => {
   });
 });
 
+/* ---------- 登录 / 注册绑定 ---------- */
+loginSwitchBtn && loginSwitchBtn.addEventListener("click", () => {
+  isRegister = !isRegister;
+  showLogin();
+});
+loginForm && loginForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  doAuth(isRegister);
+});
+loginTogglePw && loginTogglePw.addEventListener("click", () => {
+  if (!loginPassword) return;
+  const show = loginPassword.type === "password";
+  loginPassword.type = show ? "text" : "password";
+  loginTogglePw.setAttribute("aria-pressed", String(!show));
+});
+logoutBtn && logoutBtn.addEventListener("click", async () => {
+  try {
+    await fetch(`${BASE}/api/auth/logout`, { method: "POST", credentials: "include" });
+  } catch (_) { /* 忽略 */ }
+  username = null;
+  showLogin();
+});
+
 /* ---------- 初始化 ---------- */
-loadHealth();
+checkAuth();
