@@ -15,10 +15,10 @@ class KnowledgeStore:
 
     目录布局：
       knowledge/
-        compliance/   *.md - 合规与政策依据
-        feasibility/  *.md - 执行可行性依据
-        risk/         *.md - 风险评估依据
-        impact/       *.md - 群众影响依据
+        compliance/   *.md - 经营合规与法务依据
+        feasibility/  *.md - 经营可行与资源依据
+        risk/         *.md - 经营风险与应急依据
+        impact/       *.md - 公司财政影响依据
         chief/        *.md - 决策汇总与建议依据
     """
 

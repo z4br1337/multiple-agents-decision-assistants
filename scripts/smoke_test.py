@@ -13,8 +13,8 @@ from app.graph import run_decision
 async def main():
     store.init_db()
     state = await run_decision(
-        "是否为王家村引入外部企业投资建设农产品加工厂？",
-        "村集体有闲置建设用地20亩，村财政盈余约80万元，村里有2名会计专业人员。",
+        "小型餐饮店是否值得投入约 20 万元升级堂食与外卖形象，以应对周边竞争？",
+        "位于县城社区，月营收约 8 万元，现有员工 4 人，现金流较为紧张。",
     )
     print(json.dumps(state, ensure_ascii=False, indent=2))
     print("\n--- 已持久化，可查询 ---")

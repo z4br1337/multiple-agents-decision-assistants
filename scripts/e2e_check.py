@@ -1,13 +1,19 @@
 """端到端验证：请求本地服务，检查提交→查询→裁决全链路（输出 ASCII 转义，避免控制台编码干扰）。"""
+import http.cookiejar
 import json
+import secrets
 import sys
 import urllib.error
 import urllib.request
 
 BASE = "http://127.0.0.1:8000"
 
-# 本地服务不走系统代理
-_opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+# 本地服务不走系统代理，并使用 CookieJar 维持登录会话
+_cookiejar = http.cookiejar.CookieJar()
+_opener = urllib.request.build_opener(
+    urllib.request.ProxyHandler({}),
+    urllib.request.HTTPCookieProcessor(_cookiejar),
+)
 
 
 def call(method: str, path: str, payload=None):
@@ -38,11 +44,16 @@ with urllib.request.urlopen(BASE + "/", timeout=10) as r:
     html = r.read().decode("utf-8")
 check(r.status == 200 and "Agent决策辅助平台" in html, "首页 HTML 正常，包含标题")
 
+# 2b. 注册并登录（写入会话 Cookie，供后续受保护接口使用）
+_uname = "e2e_" + secrets.token_hex(4)
+call("POST", "/api/auth/register", {"username": _uname, "password": "P@ssw0rd123"})
+check(call("GET", "/api/auth/me")[1]["username"] == _uname, "注册后会话生效")
+
 # 3. 提交决策
 _, d = call(
     "POST",
     "/api/decisions",
-    {"question": "是否为王家村引入外部企业投资建设农产品加工厂？", "background": "村集体有闲置建设用地20亩，村财政盈余约80万元。"},
+    {"question": "小型餐饮店是否值得投入约 20 万元升级堂食与外卖形象，以应对周边竞争？", "background": "位于县城社区，月营收约 8 万元，现有员工 4 人，现金流较为紧张。"},
 )
 check(d["status"] == "pending", f"提交后状态 = {d['status']}")
 check(len(d["opinions"]) == 4, f"四个分析师意见数 = {len(d['opinions'])}")
@@ -78,7 +89,7 @@ except urllib.error.HTTPError as e:
     check(e.code == 409, f"重复裁决被拒绝（HTTP {e.code}）")
 
 # 8. 再次提交同类问题，应能检索到历史案例
-_, d3 = call("POST", "/api/decisions", {"question": "王家村是否应该引入外部企业投资？", "background": ""})
+_, d3 = call("POST", "/api/decisions", {"question": "小型餐饮店是否应该投入资金升级门店？", "background": ""})
 check(len(d3["context_cases"]) >= 1, f"历史案例检索命中 {len(d3['context_cases'])} 条")
 
 print("\nALL CHECKS PASSED")

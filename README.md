@@ -1,6 +1,6 @@
 # Agent决策辅助平台 · 多Agent决策辅助系统
 
-面向基层公务员与乡镇小微企业的决策辅助平台，用于对抗决策中的经验主义。用户提出问题 → 四个分析师从不同角度独立分析 → 讨论辩论 → 决策汇总为综合建议 → 用户裁决。
+面向基层小微企业主、个人公司负责人与创业初创团队的决策辅助平台，用于对抗决策中的经验主义。用户提出问题 → 四个分析师从不同角度独立分析 → 讨论辩论 → 决策汇总为综合建议 → 用户裁决。
 
 ## 快速开始
 
@@ -31,7 +31,7 @@ python -m uvicorn app.main:app --reload
 
 系统支持四个分析师与决策汇总**各自独立**配置 API Key、Base URL、模型。未单独配置的 Agent 回退到全局默认配置；全部未配置时进入演示模式。
 
-在 `.env` 中按以下形式配置（示例：合规与风险用 DeepSeek，可行与影响用通义千问）：
+在 `.env` 中按以下形式配置（示例：合规与风险用 DeepSeek，可行与财政影响用通义千问）：
 
 ```env
 # 全局兜底
@@ -54,7 +54,7 @@ AGENT_RISK_API_KEY=sk-your-deepseek-key
 AGENT_RISK_BASE_URL=https://api.deepseek.com/v1
 AGENT_RISK_MODEL=deepseek-chat
 
-# 影响分析师 —— 通义千问
+# 财政影响分析师 —— 通义千问
 AGENT_IMPACT_API_KEY=sk-your-qwen-key
 AGENT_IMPACT_BASE_URL=https://dashscope.aliyuncs.com/compatible-mode/v1
 AGENT_IMPACT_MODEL=qwen-plus
@@ -75,10 +75,10 @@ AGENT_CHIEF_MODEL=deepseek-chat
 
 | Agent | 职掌角度 | 专业偏向 |
 |---|---|---|
-| 林分析师（compliance） | 合规与政策视角 | 政策法规红线、程序合规性、制度依据 |
-| 沈分析师（feasibility） | 执行与可行视角 | 人力财力时间资源、落地步骤可操作性 |
-| 赵分析师（risk） | 风险与稳定视角 | 潜在风险、次生问题、舆情影响 |
-| 顾分析师（impact） | 群众影响视角 | 基层群众/小微企业实际影响、公平性 |
+| 林分析师（compliance） | 合规与法务视角 | 工商税务合规、资质许可、合同与用工法规、经营红线 |
+| 沈分析师（feasibility） | 经营与可行视角 | 资金人力时间资源、落地步骤可操作性、投入产出比 |
+| 赵分析师（risk） | 经营风险视角 | 市场与资金链风险、债务违约、竞争与合规处罚 |
+| 顾分析师（impact） | 公司财政影响视角 | 企业成本收益、现金流、税负与融资、投资回报 |
 
 决策汇总（chief）负责汇总共识与分歧，形成综合建议，不替用户决断。
 
@@ -91,7 +91,7 @@ knowledge/
   compliance/    合规与政策依据
   feasibility/   执行可行性依据
   risk/          风险评估依据
-  impact/        群众影响依据
+  impact/        公司财政影响依据
   chief/         决策汇总与建议参考
 ```
 
