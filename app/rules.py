@@ -46,14 +46,6 @@ def classify(job: str, contract: str) -> dict:
             )
         elif level == "high":
             high.append(issue)
-            veto_flags.append(
-                {
-                    "agent_key": agent_key,
-                    "level": "high",
-                    "issue": issue,
-                    "basis": basis,
-                }
-            )
         else:
             notice.append(issue)
 
