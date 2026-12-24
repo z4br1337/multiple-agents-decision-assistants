@@ -50,7 +50,7 @@ async def _extract(state: CabinetState):
 
 
 async def _take_data(state: CabinetState):
-    res = lookup(state.get("company_hint", ""))
+    res = await lookup(state.get("company_hint", ""))
     return {
         "external_facts": res["external_facts"],
         "data_gaps": res["data_gaps"],
@@ -129,7 +129,7 @@ async def _debate(state: CabinetState):
             replies = [await t for t in tasks]
         for p, content in zip(DEFAULT_PERSONAS, replies):
             # 他人：除自己外最近的一位
-            other_name, other_content = others[0]
+            other_name = others[0][0]
             debate.append(
                 {
                     "round": rnd,
