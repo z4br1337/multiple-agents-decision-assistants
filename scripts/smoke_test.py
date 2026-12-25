@@ -59,7 +59,7 @@ async def main():
     print("ID:", row["id"], "status:", row["status"], "verdict:", row.get("verdict"))
     print("created_at:", row["created_at"])
 
-    # 一致性断言：有封驳/redline 时 verdict 不得为 recommend
+    # 一致性断言：有否决/redline 时 verdict 不得为 recommend
     assert state["verdict"] != "recommend", "存在红线时 verdict 不应为 recommend"
     assert state["verdict"] == "not_recommend", "预期 not_recommend"
     print("\n[PASS] Mock 全链路与一致性校验通过")

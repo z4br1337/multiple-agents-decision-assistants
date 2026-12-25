@@ -104,11 +104,11 @@ _LEAN = {
 def _mock_analysis(persona, extracted, contract: str) -> tuple[str, str]:
     q = extracted.get("job_title") or "该岗位"
     base = _MOCK_CONTENT.get(persona.key, "")
-    # 合规路径若命中红线，在 Mock 中补充封驳语气（与 rules 层保持一致）
+    # 合规路径若命中红线，在 Mock 中补充否决语气（与 rules 层保持一致）
     if persona.key == "compliance":
         risk = classify(extracted.get("job", ""), contract)
         if risk["redline"]:
-            base += "\n注意：经规则层识别，命中红线条目，行使封驳权。"
+            base += "\n注意：经规则层识别，命中红线条目，行使否决权。"
         elif risk["high"]:
             base += "\n注意：识别到高风险条款，须书面澄清。"
     confidence = {

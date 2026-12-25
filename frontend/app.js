@@ -411,7 +411,7 @@ function renderOpinions(pfx, opinions) {
   box.innerHTML = opinions.map(op => `
     <div class="opinion-card${op.veto ? " has-veto" : ""}">
       <div class="opinion-head">
-        <span class="opinion-name">${esc(op.agent_name)}${op.veto ? ' <span class="veto-tag">封驳权</span>' : ""}</span>
+        <span class="opinion-name">${esc(op.agent_name)}${op.veto ? ' <span class="veto-tag">否决权</span>' : ""}</span>
         <span class="confidence-badge conf-${esc(op.confidence || "medium")}">${esc(CONF_LABEL[op.confidence] || op.confidence || "")}</span>
       </div>
       <div class="opinion-angle-line">${esc(op.angle || "")}</div>

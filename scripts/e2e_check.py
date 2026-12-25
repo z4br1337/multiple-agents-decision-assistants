@@ -63,7 +63,7 @@ check(isinstance(ana.get("risk_levels"), dict), "risk_levels 存在")
 check(len(ana.get("opinions", [])) == 4, "四位智能体建议齐全")
 check(len(ana.get("questions", [])) >= 1, "生成追问清单")
 if ana.get("veto_flags"):
-    check(ana["verdict"] != "recommend", "存在封驳时 verdict 不得为 recommend")
+    check(ana["verdict"] != "recommend", "存在否决时 verdict 不得为 recommend")
 
 # 5. 查询详情
 _, detail = call("GET", f"/api/analyses/{aid}")

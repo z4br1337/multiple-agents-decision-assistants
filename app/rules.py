@@ -1,6 +1,6 @@
 """权益风险与红线判定规则（确定性层，与 LLM 联合生成最终结论）。
 
-红线优先：存在 redline/封驳时，verdict 不得为 recommend；汇总层不得以加权平均或共识抵消。
+红线优先：存在 redline/否决时，verdict 不得为 recommend；汇总层不得以加权平均或共识抵消。
 此模块不编造事实，仅对用户已提供材料做关键词/模式识别，其余标注 unknown。
 """
 
@@ -23,7 +23,7 @@ def _probation_months(text: str) -> Optional[int]:
 
 
 def classify(job: str, contract: str) -> dict:
-    """从 JD/合同条款中识别 redline / high / notice 风险与封驳标志。
+    """从 JD/合同条款中识别 redline / high / notice 风险与否决标志。
 
     返回：{ redline, high, notice, unknown, veto_flags }
     """
@@ -110,7 +110,7 @@ def classify(job: str, contract: str) -> dict:
 
 
 def compute_verdict(risk_levels: dict, veto_flags: list) -> str:
-    """红线优先：有封驳或 redline 时必为 not_recommend；有 high 时 conditional；否则 recommend。"""
+    """红线优先：有否决或 redline 时必为 not_recommend；有 high 时 conditional；否则 recommend。"""
     if veto_flags or risk_levels.get("redline"):
         return "not_recommend"
     if risk_levels.get("high"):
