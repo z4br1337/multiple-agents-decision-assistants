@@ -1,4 +1,4 @@
-"""评测：在标注测试集上运行入职内阁并输出指标。
+"""评测：在标注测试集上运行元小芳并输出指标。
 
 指标：risk_recall / false_alarm_rate / redline_recall / coverage_rate / p50_latency / p95_latency / hallucination_count。
 

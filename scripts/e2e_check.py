@@ -42,7 +42,7 @@ check(health["mode"] in ("mock", "live"), f"health mode = {health['mode']}")
 # 2. 首页 HTML
 with urllib.request.urlopen(BASE + "/", timeout=10) as r:
     html = r.read().decode("utf-8")
-check(r.status == 200 and "入职内阁" in html or "入职" in html, "首页 HTML 正常")
+check(r.status == 200 and "元小芳" in html or "入职" in html, "首页 HTML 正常")
 
 # 3. 注册（随机账号）
 uname = "u_" + secrets.token_hex(4)

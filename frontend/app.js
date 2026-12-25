@@ -229,7 +229,7 @@ function _startGenerating(enableDebate) {
   const milestones = _genMilestones(enableDebate);
   let idx = 0;
   if (_consoleTimer) clearInterval(_consoleTimer);
-  _appendConsole("系统", "已接收 offer 材料，启动入职内阁协作…", "sys");
+  _appendConsole("系统", "已接收 offer 材料，启动元小芳协作…", "sys");
   _consoleTimer = setInterval(() => {
     if (idx < milestones.length) {
       _appendConsole(milestones[idx].t, milestones[idx].m);
