@@ -720,5 +720,27 @@ logoutBtn && logoutBtn.addEventListener("click", async () => {
   showLogin();
 });
 
+/* ---------- 移动端侧栏抽屉 ---------- */
+(function initSidebarDrawer() {
+  const toggle = $("sidebar-toggle");
+  const backdrop = $("sidebar-backdrop");
+  const sidebar = document.querySelector(".sidebar");
+  if (!toggle || !sidebar) return;
+  const setOpen = (open) => {
+    sidebar.classList.toggle("open", open);
+    backdrop && backdrop.classList.toggle("show", open);
+    toggle.setAttribute("aria-expanded", String(open));
+    document.body.classList.toggle("drawer-open", open);
+  };
+  const isOpen = () => sidebar.classList.contains("open");
+  toggle.addEventListener("click", () => setOpen(!isOpen()));
+  backdrop && backdrop.addEventListener("click", () => setOpen(false));
+  document.querySelectorAll(".nav-item").forEach((btn) =>
+    btn.addEventListener("click", () => setOpen(false))
+  );
+  // 窗口变宽时自动收起抽屉
+  window.addEventListener("resize", () => { if (window.innerWidth > 760 && isOpen()) setOpen(false); });
+})();
+
 /* ---------- 初始化 ---------- */
 checkAuth();

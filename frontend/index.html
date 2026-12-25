@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>入职内阁 · 面向高校毕业生的入职前决策辅助系统</title>
-<link rel="stylesheet" href="/static/styles.css?v=6" />
+<link rel="stylesheet" href="/static/styles.css?v=8" />
 <link rel="stylesheet" href="/static/css/hero-start.css?v=6" />
 <!-- 图标库：异步加载，不阻塞页面核心脚本（国内网络下 unpkg 偶发慢） -->
 <script async src="https://unpkg.com/@phosphor-icons/web"></script>
@@ -99,10 +99,13 @@
 </div>
 
 <header class="site-header">
-  <div class="seal">平台</div>
+  <button id="sidebar-toggle" class="sidebar-toggle" type="button" aria-label="打开导航" aria-expanded="false">
+    <span class="ph ph-list"></span>
+  </button>
+  <div class="seal">入</div>
   <div class="title-block">
-    <h1>入职内阁 · 入职前决策辅助</h1>
-    <p class="subtitle">站在劳动者一侧：值不值得去、哪里有坑、入职前必须追问什么</p>
+    <h1>入职内阁</h1>
+    <p class="subtitle">入职前决策辅助 · 站在劳动者一侧</p>
   </div>
   <span id="mode-badge" class="badge">演示模式</span>
   <div class="user-box">
@@ -110,6 +113,8 @@
     <button id="logout-btn" class="logout-btn" type="button" title="退出登录">退出</button>
   </div>
 </header>
+
+<div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
 
 <div class="app-shell">
   <nav class="sidebar">
@@ -338,6 +343,6 @@
 <script defer src="/static/js/hero-typewriter.js?v=2"></script>
 <script defer src="/static/js/hero-pills.js?v=2"></script>
 <script defer src="/static/js/hero-nav.js?v=2"></script>
-<script src="/static/app.js?v=7"></script>
+<script src="/static/app.js?v=8"></script>
 </body>
 </html>
