@@ -1,4 +1,4 @@
-"""端到端验证：请求本地服务，覆盖 注册 -> 提交分析 -> 查询 -> 处置选择 -> 批红 -> 回填答复 -> 企业查询 全链路。"""
+"""端到端验证：请求本地服务，覆盖 注册 -> 提交分析 -> 查询 -> 处置选择 -> 决定 -> 回填答复 -> 企业查询 全链路。"""
 import http.cookiejar
 import json
 import secrets
@@ -60,7 +60,7 @@ _, ana = call("POST", "/api/analyses", {
 aid = ana["id"]
 check(ana["verdict"] in ("recommend", "conditional", "not_recommend"), f"verdict = {ana['verdict']}")
 check(isinstance(ana.get("risk_levels"), dict), "risk_levels 存在")
-check(len(ana.get("opinions", [])) == 4, "四位智能体票拟齐全")
+check(len(ana.get("opinions", [])) == 4, "四位智能体建议齐全")
 check(len(ana.get("questions", [])) >= 1, "生成追问清单")
 if ana.get("veto_flags"):
     check(ana["verdict"] != "recommend", "存在封驳时 verdict 不得为 recommend")
@@ -73,16 +73,16 @@ check(detail["id"] == aid, "详情查询成功")
 _, choice = call("POST", f"/api/analyses/{aid}/choice", {"choice_key": "conditional", "choice_name": "追问后再定"})
 check(choice["choice_key"] == "conditional", "处置选择已记录")
 
-# 7. 批红（accept / hold / decline）
+# 7. 决定（accept / hold / decline）
 _, ruled = call("POST", f"/api/analyses/{aid}/ruling", {"conclusion": "hold", "comment": "先按追问清单核实后再定。"})
-check(ruled["status"] == "ruled" and ruled["ruling"]["conclusion"] == "hold", "批红成功")
+check(ruled["status"] == "ruled" and ruled["ruling"]["conclusion"] == "hold", "决定成功")
 
-# 8. 重复批红应 409
+# 8. 重复决定应 409
 try:
     call("POST", f"/api/analyses/{aid}/ruling", {"conclusion": "accept", "comment": "x"})
-    check(False, "重复批红应返回 409")
+    check(False, "重复决定应返回 409")
 except urllib.error.HTTPError as e:
-    check(e.code == 409, "重复批红返回 409")
+    check(e.code == 409, "重复决定返回 409")
 
 # 9. 回填答复
 _, answered = call("POST", f"/api/analyses/{aid}/answers", {"answers": ["签约主体为 A 公司", "按实际工资缴纳"]})

@@ -143,7 +143,7 @@ def rule_analysis(analysis_id: str, body: RulingCreate, username: str = Depends(
     if not row or row.get("user_id") != username:
         raise HTTPException(status_code=404, detail="分析记录不存在")
     if row["status"] == "ruled":
-        raise HTTPException(status_code=409, detail="此记录已有批红，无需重复提交")
+        raise HTTPException(status_code=409, detail="此记录已有决定，无需重复提交")
     store.update_ruling(analysis_id, body.conclusion, body.comment)
     return _row_to_out(store.get_analysis(analysis_id))
 

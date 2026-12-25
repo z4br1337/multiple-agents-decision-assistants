@@ -145,10 +145,10 @@ function _genMilestones(enableDebate) {
   const base = [
     { t: "抽取", m: "结构化抽取 JD / 合同条款 / 企业线索…" },
     { t: "取数", m: "数据获取层：缓存优先，核实企业公开信息…" },
-    { t: "票拟", m: "岗位与发展 · 从岗位真实性与成长空间推演…" },
-    { t: "票拟", m: "薪酬与成本 · 拆解现金结构与真实时薪…" },
-    { t: "票拟", m: "权益与合规 · 审查合同要件与用工形式…" },
-    { t: "票拟", m: "组织与稳定 · 评估企业存续与工作环境…" },
+    { t: "建议", m: "岗位与发展 · 从岗位真实性与成长空间推演…" },
+    { t: "建议", m: "薪酬与成本 · 拆解现金结构与真实时薪…" },
+    { t: "建议", m: "权益与合规 · 审查合同要件与用工形式…" },
+    { t: "建议", m: "组织与稳定 · 评估企业存续与工作环境…" },
   ];
   const debate = enableDebate
     ? [
@@ -194,7 +194,7 @@ function _startGenerating(enableDebate) {
       <div class="gen-agent-bar"><span></span></div>
     </div>`).join("");
 
-  const steps = ["结构化抽取", "外部核实", "四路票拟", enableDebate ? "交叉质询" : "跳过质询", "汇总落库"];
+  const steps = ["结构化抽取", "外部核实", "四路建议", enableDebate ? "交叉质询" : "跳过质询", "汇总落库"];
   $("gen-steps").innerHTML = steps.map(s => `<div class="gen-step"><span class="gen-step-dot"></span>${esc(s)}</div>`).join("");
 
   $("gen-status-label").textContent = "分析生成中";
@@ -312,7 +312,7 @@ async function submitAnalysis() {
     }, 900);
   } finally {
     btn.disabled = false;
-    btn.innerHTML = '<span class="ph ph-paper-plane-tilt"></span> 提交分析';
+    btn.innerHTML = '<span class="ph ph-arrow-up"></span>';
   }
 }
 
@@ -334,7 +334,7 @@ function renderAnalysis(d, target) {
   const verdict = d.verdict || "conditional";
   const jobShort = (d.job || "").split("\n")[0].slice(0, 80);
   const company = d.company_hint || "";
-  const statusTxt = d.status === "ruled" ? "已批红" : "待批红";
+  const statusTxt = d.status === "ruled" ? "已决定" : "待决定";
 
   $(pfx("result-header")).innerHTML = `
     <div class="result-headline">
@@ -525,7 +525,7 @@ function renderRuling(pfx, d) {
         <span>${esc(d.ruling.comment || "（无批注）")}</span>
         <span class="ruling-time">${esc(d.ruling.ruled_at || "")}</span>
       </div>
-      <p class="ruling-done-hint">此记录已有批红，已归档。</p>`;
+      <p class="ruling-done-hint">此记录已有决定，已归档。</p>`;
     return;
   }
   box.innerHTML = `
@@ -540,7 +540,7 @@ function renderRuling(pfx, d) {
     </div>`;
 }
 
-/* ---------- 交互：批红 / 处置选择 / 答复回填 ---------- */
+/* ---------- 交互：决定 / 处置选择 / 答复回填 ---------- */
 async function submitRuling(conclusion, target) {
   if (target === "history" || target === "answer") _renderTarget = target;
   const pfx = _pfxFn(_renderTarget);
@@ -557,7 +557,7 @@ async function submitRuling(conclusion, target) {
     renderAnalysis(data, _renderTarget);
     loadHistory();
   } catch (err) {
-    alert("批红提交失败：" + err.message);
+    alert("决定提交失败：" + err.message);
   }
 }
 
@@ -610,7 +610,7 @@ async function loadHistory() {
       const meta = [];
       meta.push(`<span class="hist-verdict ${VERDICT_CLASS[v] || ""}">${VERDICT_LABEL[v] || v}</span>`);
       if (redline) meta.push(`<span class="hist-redline">红线 ${redline}</span>`);
-      if (d.status === "ruled") meta.push(`批红：${esc(d.ruling.conclusion)}`);
+      if (d.status === "ruled") meta.push(`决定：${esc(d.ruling.conclusion)}`);
       meta.push(new Date(d.created_at).toLocaleString("zh-CN"));
       const title = (d.job || "").split("\n")[0].slice(0, 60);
       return `
@@ -673,7 +673,7 @@ const bindPlanSelect = (elId, target) => {
 bindPlanSelect("plans", "answer");
 bindPlanSelect("hist-plans", "history");
 
-/* 批红按钮（answer / history） */
+/* 决定按钮（answer / history） */
 const bindRuling = (elId, target) => {
   const el = $(elId);
   if (!el) return;
@@ -740,6 +740,30 @@ logoutBtn && logoutBtn.addEventListener("click", async () => {
   );
   // 窗口变宽时自动收起抽屉
   window.addEventListener("resize", () => { if (window.innerWidth > 760 && isOpen()) setOpen(false); });
+})();
+
+/* ---------- 新建分析 composer 展开 + 自动增高 ---------- */
+(function initComposer() {
+  const form = $("analysis-form");
+  const moreBtn = $("composer-more-btn");
+  const job = $("job");
+  if (!form) return;
+  const setExpanded = (open) => {
+    form.classList.toggle("expanded", open);
+    if (moreBtn) moreBtn.setAttribute("aria-expanded", String(open));
+  };
+  if (moreBtn) {
+    moreBtn.addEventListener("click", () => setExpanded(!form.classList.contains("expanded")));
+  }
+  if (job) {
+    job.addEventListener("focus", () => setExpanded(true));
+    const grow = () => {
+      job.style.height = "auto";
+      job.style.height = Math.min(job.scrollHeight, window.innerHeight * 0.5) + "px";
+    };
+    job.addEventListener("input", grow);
+    grow();
+  }
 })();
 
 /* ---------- 初始化 ---------- */

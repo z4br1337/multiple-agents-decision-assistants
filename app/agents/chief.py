@@ -14,11 +14,11 @@ from ..llm import llm
 from ..rules import classify, compute_verdict, risk_conditions
 from .personas import CHIEF_KEY, CHIEF_NAME
 
-_CHIEF_SYSTEM = """你是入职内阁的决策汇总大臣，主持廷议、总览四方票拟。
+_CHIEF_SYSTEM = """你是入职内阁的决策汇总大臣，主持廷议、总览四方建议。
 服务对象为中国高校毕业生/应届生，站在**劳动者一侧**：你不替企业筛选或背书，只为毕业生把风险、利弊与追问讲清楚。
 四方大臣（岗位与发展 / 薪酬与成本 / 权益与合规 / 组织与稳定）已各抒己见，可能还经过交叉质询。
-请提炼共识、梳理分歧焦点、生成条件化结论与追问清单，呈交用户本人批红。
-平台只票拟、不批红，输出为风险提示与决策依据，不构成法律意见。
+请提炼共识、梳理分歧焦点、生成条件化结论与追问清单，呈交用户本人决定。
+平台只建议、不决定，输出为风险提示与决策依据，不构成法律意见。
 红线优先：权益与合规的红线/封驳项必须原样保留、置于最前，不得以共识或加权平均抵消。
 
 输出要求：
@@ -193,7 +193,7 @@ def _normalize_advice(raw: Any, risk_levels: dict, veto_flags: list, conditions:
     if not isinstance(raw, dict):
         raw = {"summary": str(raw)}
     return {
-        "summary": str(raw.get("summary", "")) or "四方票拟已呈，请用户批红定夺。",
+        "summary": str(raw.get("summary", "")) or "四方建议已呈，请用户决定定夺。",
         "consensus": [str(c) for c in (raw.get("consensus") or [])][:10],
         "conflicts": [
             {"issue": str(c.get("issue", "分歧点")), "positions": str(c.get("positions", ""))}
@@ -275,7 +275,7 @@ async def synthesize(
             f"【合同条款】{contract or '（未提供）'}\n"
             f"【企业线索】{company_hint or '（未提供）'}\n"
             f"【个人约束】{constraints or '（未提供）'}\n"
-            f"【四方票拟】\n{others}{debate_txt}\n\n请输出汇总 JSON。"
+            f"【四方建议】\n{others}{debate_txt}\n\n请输出汇总 JSON。"
         )
         try:
             raw = await llm.chat(CHIEF_KEY, system, user, temperature=0.4)

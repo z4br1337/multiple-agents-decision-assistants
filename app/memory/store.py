@@ -289,7 +289,7 @@ def _tokens(text: str) -> list[str]:
 
 
 def find_similar(job: str, user_id: str, limit: int = 3) -> list[dict]:
-    """关键词模糊匹配当前用户已批红的历史记录。"""
+    """关键词模糊匹配当前用户已决定的历史记录。"""
     tokens = _tokens(job)[:6]
     seen: set[str] = set()
     results: list[dict] = []

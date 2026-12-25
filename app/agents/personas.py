@@ -3,7 +3,7 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class Persona:
-    """入职内阁的一位票拟大臣：其职掌维度、核心立场与重点关切。"""
+    """入职内阁的一位建议大臣：其职掌维度、核心立场与重点关切。"""
     key: str
     name: str
     angle: str

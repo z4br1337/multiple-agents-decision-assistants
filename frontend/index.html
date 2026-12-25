@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>入职内阁 · 面向高校毕业生的入职前决策辅助系统</title>
-<link rel="stylesheet" href="/static/styles.css?v=8" />
+<link rel="stylesheet" href="/static/styles.css?v=9" />
 <link rel="stylesheet" href="/static/css/hero-start.css?v=6" />
 <!-- 图标库：异步加载，不阻塞页面核心脚本（国内网络下 unpkg 偶发慢） -->
 <script async src="https://unpkg.com/@phosphor-icons/web"></script>
@@ -55,7 +55,7 @@
       <div class="login-visual-cards">
         <div class="login-fact">
           <span class="ph ph-users-three"></span>
-          <div><strong>四位分析师</strong><p>岗位与发展、薪酬与成本、权益与合规、组织与稳定，多角度独立票拟</p></div>
+          <div><strong>四位分析师</strong><p>岗位与发展、薪酬与成本、权益与合规、组织与稳定，多角度独立建议</p></div>
         </div>
         <div class="login-fact">
           <span class="ph ph-shield-check"></span>
@@ -128,41 +128,50 @@
       <li><button class="nav-item" data-page="history" title="历史分析"><span class="ph ph-history nav-icon"></span> <span class="nav-label">历史分析</span></button></li>
     </ul>
     <div class="nav-divider"></div>
-    <div class="nav-hint">平台只票拟、不批红：全部输出为风险提示与决策依据，不构成法律意见，是否入职由您本人决定。</div>
+    <div class="nav-hint">平台只建议，不决定。全部输出为风险提示与决策依据，不构成法律意见，是否入职由您本人决定。</div>
   </nav>
 
   <main class="content">
     <!-- 分页 1：新建决策 -->
     <section class="page" id="page-input">
-      <div class="panel-head">
+      <div class="composer-intro">
         <h2>发起一次入职分析</h2>
+        <p class="composer-sub">粘贴招聘原文即可开始；点击输入框可补充合同条款、企业线索与个人偏好</p>
         <span class="badge" id="status-pill">待输入</span>
       </div>
-      <form id="analysis-form" class="build-form">
-        <label class="field">
-          <span class="label">岗位 JD <span class="req">*</span></span>
-          <textarea id="job" rows="8" placeholder="粘贴招聘原文，保留原始表述，例如：海外运营培训生，负责店铺运营与客服回复……"></textarea>
+      <form id="analysis-form" class="composer" autocomplete="off">
+        <label class="composer-main" for="job">
+          <textarea id="job" placeholder="粘贴招聘原文，保留原始表述，例如：海外运营培训生，负责店铺运营与客服回复……"></textarea>
         </label>
-        <label class="field">
-          <span class="label">offer / 合同条款（选填）</span>
-          <textarea id="contract" rows="5" placeholder="薪资结构、合同期限、试用期、违约金、竞业条款、工作地点等"></textarea>
-        </label>
-        <label class="field field-inline">
-          <span class="label">企业线索（选填）</span>
-          <input id="company_hint" type="text" placeholder="公司全称、统一社会信用代码、工作地点" />
-        </label>
-        <label class="field">
-          <span class="label">个人约束与偏好（选填）</span>
-          <textarea id="constraints" rows="4" placeholder="专业、期望城市、可接受薪资下限、家庭与落户约束、备选 offer"></textarea>
-        </label>
-        <label class="field field-check" for="enable-debate">
-          <input type="checkbox" id="enable-debate" checked />
-          <span>开启交叉质询（四方智能体互相质询，默认开启）</span>
-        </label>
-        <button type="submit" id="submit-btn" class="btn-primary analysis-submit"><span class="ph ph-paper-plane-tilt"></span> 提交分析</button>
+        <div class="composer-extra" id="composer-extra">
+          <label class="cf">
+            <span class="cf-label">offer / 合同条款（选填）</span>
+            <textarea id="contract" rows="3" placeholder="薪资结构、合同期限、试用期、违约金、竞业条款、工作地点等"></textarea>
+          </label>
+          <label class="cf">
+            <span class="cf-label">企业线索（选填）</span>
+            <input id="company_hint" type="text" placeholder="公司全称、统一社会信用代码、工作地点" />
+          </label>
+          <label class="cf">
+            <span class="cf-label">个人约束与偏好（选填）</span>
+            <textarea id="constraints" rows="2" placeholder="专业、期望城市、可接受薪资下限、家庭与落户约束、备选 offer"></textarea>
+          </label>
+          <label class="composer-debate" for="enable-debate">
+            <input type="checkbox" id="enable-debate" checked />
+            <span>开启交叉质询（四方智能体互相质询）</span>
+          </label>
+        </div>
+        <div class="composer-foot">
+          <button type="button" id="composer-more-btn" class="composer-plus" aria-label="补充更多信息" aria-expanded="false">
+            <span class="ph ph-plus"></span>
+          </button>
+          <button type="submit" id="submit-btn" class="composer-send" aria-label="提交分析">
+            <span class="ph ph-arrow-up"></span>
+          </button>
+        </div>
         <p id="error-msg" class="error analysis-error hidden"></p>
       </form>
-      <p class="hint">提交后，四位智能体并行票拟，经外部核实与交叉质询，汇总为三档结论与追问清单，最终由您本人批红。平台只票拟、不批红，不构成法律意见。</p>
+      <p class="hint">提交后，四位智能体并行建议，经外部核实与交叉质询，汇总为三档结论与追问清单，最终由您本人决定。平台只建议，不决定，不构成法律意见。</p>
     </section>
 
     <!-- 分页 2：分析结果 -->
@@ -209,7 +218,7 @@
 
         <section class="answer-block opinions-block">
           <div class="block-head">
-            <h2><span class="ph ph-user-group"></span> 四位智能体票拟</h2>
+            <h2><span class="ph ph-user-group"></span> 四位智能体建议</h2>
             <span class="block-hint">点击卡片展开详细回答；置信度由智能体自评</span>
           </div>
           <div id="opinions" class="opinion-grid"></div>
@@ -249,7 +258,7 @@
 
         <section class="answer-block ruling-block">
           <div class="block-head">
-            <h2><span class="ph ph-gavel"></span> 用户批红</h2>
+            <h2><span class="ph ph-gavel"></span> 用户决定</h2>
             <span class="block-hint">系统只记录，不评判；最终是否入职由您决定</span>
           </div>
           <div id="ruling"></div>
@@ -268,7 +277,7 @@
         <h2>历史分析</h2>
         <button id="refresh-history" class="btn-ghost"><span class="ph ph-refresh nav-icon" style="margin-right:6px;"></span>刷新</button>
       </div>
-      <p class="hint">点击任一记录可查看完整票拟、汇总与批红。</p>
+      <p class="hint">点击任一记录可查看完整建议、汇总与决定。</p>
       <ul id="history-list" class="history-list"></ul>
     </section>
 
@@ -293,7 +302,7 @@
 
       <section class="answer-block opinions-block">
         <div class="block-head">
-          <h2><span class="ph ph-user-group"></span> 四位智能体票拟</h2>
+          <h2><span class="ph ph-user-group"></span> 四位智能体建议</h2>
         </div>
         <div id="hist-opinions" class="opinion-grid"></div>
       </section>
@@ -330,7 +339,7 @@
 
       <section class="answer-block ruling-block">
         <div class="block-head">
-          <h2><span class="ph ph-gavel"></span> 用户批红</h2>
+          <h2><span class="ph ph-gavel"></span> 用户决定</h2>
         </div>
         <div id="hist-ruling"></div>
       </section>
@@ -343,6 +352,6 @@
 <script defer src="/static/js/hero-typewriter.js?v=2"></script>
 <script defer src="/static/js/hero-pills.js?v=2"></script>
 <script defer src="/static/js/hero-nav.js?v=2"></script>
-<script src="/static/app.js?v=8"></script>
+<script src="/static/app.js?v=9"></script>
 </body>
 </html>

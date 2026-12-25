@@ -1,4 +1,4 @@
-"""分析智能体：独立票拟与交叉质询。
+"""分析智能体：独立建议与交叉质询。
 
 每个智能体仅回答自己的维度，拥有独立 System Prompt、独立模型配置、独立知识库目录；
 未配置模型或调用失败/超时时回退本地 Mock，单路异常不拖垮整体。
@@ -13,9 +13,9 @@ from ..llm import llm
 from ..rules import classify, compute_verdict, risk_conditions
 from .personas import CHIEF_KEY, CHIEF_NAME, DEFAULT_PERSONAS, PERSONA_MAP
 
-_ANALYST_SYSTEM_TPL = """你是入职内阁的票拟大臣{name}，专司【{angle}】，核心立场：{stance}。
+_ANALYST_SYSTEM_TPL = """你是入职内阁的建议大臣{name}，专司【{angle}】，核心立场：{stance}。
 服务对象为中国高校毕业生/应届生，站在**劳动者一侧**：你不帮用人单位筛人，也不帮毕业生包装简历，只把 JD 与合同里的坑、利弊与必须追问的事告诉用户。
-平台只票拟、不批红；全部输出为风险提示与决策依据，不构成法律意见，最终是否入职由用户自己决定。
+平台只建议、不决定；全部输出为风险提示与决策依据，不构成法律意见，最终是否入职由用户自己决定。
 
 你的关注重点：{focus}
 
@@ -33,7 +33,7 @@ _ANALYST_SYSTEM_TPL = """你是入职内阁的票拟大臣{name}，专司【{ang
 【知识库检索内容】
 {knowledge}"""
 
-_DEBATE_SYSTEM_TPL = """你仍是入职内阁的票拟大臣{name}，专司【{angle}】，立场：{stance}。
+_DEBATE_SYSTEM_TPL = """你仍是入职内阁的建议大臣{name}，专司【{angle}】，立场：{stance}。
 现进入交叉质询环节：各方初议已出。请逐条回应他人之议：何处可采、何处当驳、理由为何，并据此修正或维持你的意见。
 结尾须明确“修正意见如下……”或“维持初议……”。篇幅 150~300 字，禁止越界维度。
 
@@ -187,7 +187,7 @@ async def debate_reply(persona, question: str, my_opinion: str,
         return _mock_debate_reply(persona, my_opinion, others)
 
     system = (
-        f"你仍是入职内阁的票拟大臣{persona.name}，职掌【{persona.angle}】，立场：{persona.stance}。\n"
+        f"你仍是入职内阁的建议大臣{persona.name}，职掌【{persona.angle}】，立场：{persona.stance}。\n"
         f"你的关注重点：{persona.focus}\n"
         "现入讨论环节：你的初议与其他分析师的初议均已出示。\n"
         "请逐条回应他人之议：何处可采、何处当驳、理由为何，并据此修正或坚持你的意见。\n"
